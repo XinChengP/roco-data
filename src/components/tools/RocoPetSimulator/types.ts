@@ -10,6 +10,18 @@ export type PetCardContext = ContextMenuContext | 'hidden';
 /** 宠物拥有状态筛选 */
 export type OwnershipFilter = 'all' | 'owned' | 'unowned';
 
+/** 种族值排序字段：各项 + 总和 */
+export type StatSortKey = 'total' | 'hp' | 'atk' | 'def' | 'spAtk' | 'spDef' | 'speed';
+
+/** 排序方向 */
+export type SortDirection = 'asc' | 'desc';
+
+/** 排序配置，null 表示不排序（按默认魔力分组） */
+export interface StatSort {
+  key: StatSortKey;
+  direction: SortDirection;
+}
+
 /** 通知类型 */
 export type NotificationType = 'success' | 'error';
 

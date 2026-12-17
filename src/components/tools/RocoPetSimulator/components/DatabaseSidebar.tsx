@@ -1,9 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  ArrowDown,
+  ArrowDownUp,
+  ArrowUp,
   Ban,
   Check,
+  ChevronDown,
   Download,
   Eye,
   EyeOff,
@@ -14,11 +18,15 @@ import {
   X,
 } from 'lucide-react';
 import { isPetHidden, type Pet } from '@/data/rocoPets';
+import { getPetStats, getPetStatsTotal } from '@/data/rocoPetStats';
 import { MAGIC_FILTERS } from '../constants';
 import PetListRow from './PetListRow';
-import type { MagicColorSet, OwnershipFilter } from '../types';
+import type { MagicColorSet, OwnershipFilter, StatSort, StatSortKey } from '../types';
 
 interface DatabaseSidebarProps {
+  statSort: StatSort | null;
+  sortedPets: Pet[] | null;
+  onStatSortChange: (sort: StatSort | null) => void;
   searchQuery: string;
   magicFilter: string;
   ownershipFilter: OwnershipFilter;
@@ -57,6 +65,9 @@ const chipIdle =
   'bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)]/20';
 
 export default function DatabaseSidebar({
+  statSort,
+  sortedPets,
+  onStatSortChange,
   searchQuery,
   magicFilter,
   ownershipFilter,
@@ -91,6 +102,28 @@ export default function DatabaseSidebar({
   // ownershipVersion is passed through so parent-driven ownership recalculations stay observable.
   void ownershipVersion;
 
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+
+  const statSortLabels: Record<StatSortKey, string> = {
+    total: '总和',
+    hp: '精力',
+    atk: '物攻',
+    def: '物防',
+    spAtk: '魔攻',
+    spDef: '魔防',
+    speed: '速度',
+  };
+  const statSortKeys: StatSortKey[] = ['total', 'hp', 'atk', 'def', 'spAtk', 'spDef', 'speed'];
+
+  const chooseSort = (key: StatSortKey) => {
+    if (statSort?.key === key) {
+      onStatSortChange({ key, direction: statSort.direction === 'desc' ? 'asc' : 'desc' });
+    } else {
+      onStatSortChange({ key, direction: 'desc' });
+    }
+    setSortMenuOpen(false);
+  };
+
   const renderRow = (pet: Pet, isHiddenPet: boolean) => (
     <PetListRow
       key={`${isHiddenPet ? 'hidden' : 'list'}-${pet.id}`}
@@ -107,6 +140,8 @@ export default function DatabaseSidebar({
       selectedSkinIndex={selectedSkins[pet.id]}
       selectedTalentId={selectedTalents[pet.id]}
       showSkinButton={showSkinButton}
+      showStats={!!statSort}
+      statSortKey={statSort?.key}
       onSelect={onSelectPet}
       onToggleLineup={onToggleLineup}
       onToggleBatchSelect={onToggleBatchSelect}
@@ -255,15 +290,127 @@ export default function DatabaseSidebar({
             禁赛 {allBannedPets.length}
           </button>
         </div>
+
+        {/* 种族值排序 */}
+        <div className="relative flex items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+            排序
+          </span>
+          <button
+            type="button"
+            onClick={() => setSortMenuOpen((open) => !open)}
+            aria-haspopup="listbox"
+            aria-expanded={sortMenuOpen}
+            className={`${chipBase} relative z-30 ${statSort ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]' : chipIdle}`}
+            title="按种族值排序"
+          >
+            <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+            {statSort ? (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                {statSortLabels[statSort.key]}
+                {statSort.direction === 'desc' ? (
+                  <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                )}
+              </span>
+            ) : (
+              '默认排序'
+            )}
+            <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+          </button>
+
+          {sortMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-20"
+                aria-hidden="true"
+                onClick={() => setSortMenuOpen(false)}
+              />
+              <div
+                role="listbox"
+                aria-label="种族值排序方式"
+                className="absolute right-0 top-full z-30 mt-1 w-36 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-1 shadow-[var(--shadow-pop)] backdrop-blur-xl"
+              >
+                {statSortKeys.map((key) => {
+                  const active = statSort?.key === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => chooseSort(key)}
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+                        active
+                          ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                          : 'text-[var(--color-foreground)] hover:bg-[var(--color-muted)]'
+                      }`}
+                    >
+                      <span>{statSortLabels[key]}</span>
+                      {active &&
+                        (statSort?.direction === 'asc' ? (
+                          <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                        ))}
+                    </button>
+                  );
+                })}
+                <div className="my-1 h-px bg-[var(--color-border)]" />
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!statSort}
+                  onClick={() => {
+                    onStatSortChange(null);
+                    setSortMenuOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+                    !statSort
+                      ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                      : 'text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)]'
+                  }`}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  默认排序
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* 宠物列表 */}
       <div className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="宠物列表">
-        {searchQuery && !hasSearchResults ? (
+        {(
+          searchQuery && !hasSearchResults
+        ) || (
+          statSort && sortedPets && sortedPets.length === 0
+        ) ? (
           <div className="py-12 text-center text-sm text-[var(--color-muted-foreground)]">
             <Search className="mx-auto mb-3 h-8 w-8 opacity-50" aria-hidden="true" />
             <p>未找到匹配的宠物</p>
             <p className="mt-1 text-xs">请尝试其他关键词</p>
+          </div>
+        ) : statSort && sortedPets ? (
+          <div className="space-y-2">
+            <div className="sticky top-0 z-10 flex items-center gap-2 rounded-lg bg-[var(--color-card)]/95 px-2 py-1.5 backdrop-blur-sm">
+              <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                按 {statSortLabels[statSort.key]} {statSort.direction === 'desc' ? '降序' : '升序'} ·{' '}
+                {sortedPets.length} 只
+              </span>
+              <button
+                type="button"
+                onClick={() => onStatSortChange(null)}
+                title="清除排序"
+                aria-label="清除排序"
+                className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="space-y-1">{sortedPets.map((pet) => renderRow(pet, false))}</div>
           </div>
         ) : (
           <div className="space-y-2">

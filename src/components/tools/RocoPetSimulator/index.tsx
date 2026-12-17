@@ -18,6 +18,7 @@ import { DESATURATED_PALETTE, magicColors, STORAGE_KEYS } from './constants';
 import { useOfficialBans } from './hooks/useOfficialBans';
 import { useNotification } from './hooks/useNotification';
 import { usePetFilters } from './hooks/usePetFilters';
+import { findContentMatch } from './petSearchIndex';
 import { useImagePreload } from './hooks/useImagePreload';
 import NotificationToast from './components/NotificationToast';
 import DatabaseSidebar from './components/DatabaseSidebar';
@@ -43,6 +44,7 @@ import type {
   ModalState,
   OwnershipFilter,
   PetDetailTab,
+  StatSort,
 } from './types';
 
 export default function RocoPetSimulator() {
@@ -82,11 +84,15 @@ export default function RocoPetSimulator() {
   const [selectedPetId, setSelectedPetId] = useState<number | null>(() => pets[0]?.id ?? null);
   // 详情面板当前选项卡（资料卡 / 技能解析）
   const [detailTab, setDetailTab] = useState<PetDetailTab>('card');
+  // 搜索命中定位：技能名 / 血脉标题
+  const [highlightKey, setHighlightKey] = useState<string>('');
   // 禁赛名单弹窗
   const [showBannedModal, setShowBannedModal] = useState(false);
   const [batchInput, setBatchInput] = useState('');
   const [magicFilter, setMagicFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  // 种族值排序配置：null 表示默认（按魔力分组）
+  const [statSort, setStatSort] = useState<StatSort | null>(null);
 
   // 宠物拥有状态筛选：'all' = 全部, 'owned' = 已拥有, 'unowned' = 未拥有
   const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>('all');
@@ -129,11 +135,12 @@ export default function RocoPetSimulator() {
 
   const { notification, showNotification } = useNotification();
 
-  const { filteredPetsByMagic, hasSearchResults } = usePetFilters({
+  const { filteredPetsByMagic, sortedPets, hasSearchResults } = usePetFilters({
     searchQuery,
     magicFilter,
     ownershipFilter,
     ownershipVersion,
+    statSort,
   });
 
   useImagePreload();
@@ -841,6 +848,7 @@ export default function RocoPetSimulator() {
   const viewPetDetail = useCallback((petId: number, tab: PetDetailTab) => {
     setSelectedPetId(petId);
     setDetailTab(tab);
+    setHighlightKey('');
     // 若从阵容放大视图进入，关闭放大视图以便看到主面板
     setIsLineupExpanded(false);
   }, []);
@@ -871,6 +879,39 @@ export default function RocoPetSimulator() {
 
   // 数据库中当前选中的宠物
   const selectedPet = selectedPetId !== null ? getPetById(selectedPetId) ?? null : null;
+
+  // 搜索内容命中：自动切换到对应标签并定位到具体技能/血脉卡片
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!query) {
+      setHighlightKey('');
+      return;
+    }
+
+    // 收集当前搜索结果里的宠物（排序视图或魔力分组视图）
+    const resultPets: Pet[] = sortedPets
+      ? sortedPets
+      : Object.values(filteredPetsByMagic).flat();
+
+    // 优先在"当前选中宠物"里找内容命中；没有则在结果列表里找第一只内容命中的宠物
+    const ordered = selectedPet
+      ? [selectedPet, ...resultPets.filter(p => p.id !== selectedPet.id)]
+      : resultPets;
+
+    for (const pet of ordered) {
+      const match = findContentMatch(pet.id, pet.name, query);
+      if (match?.isContent) {
+        if (pet.id !== selectedPetId) setSelectedPetId(pet.id);
+        setDetailTab(match.tab);
+        setHighlightKey(match.key);
+        return;
+      }
+    }
+    // 没有技能/血脉内容命中（只是名称/编号搜索）：不高亮、不切标签
+    setHighlightKey('');
+    // selectedPet 每次渲染都是新对象，用 selectedPetId 作依赖避免 effect 反复触发
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, selectedPetId]);
 
   // ==================== 右键菜单定位 ====================
   // 处理右键菜单 - 带边界检测
@@ -952,7 +993,10 @@ export default function RocoPetSimulator() {
           isBatchMode={isBatchMode}
           showHiddenPets={showHiddenPets}
           filteredPetsByMagic={filteredPetsByMagic}
+          sortedPets={sortedPets}
           hasSearchResults={hasSearchResults}
+          statSort={statSort}
+          onStatSortChange={setStatSort}
           selectedPetId={selectedPetId}
           allBannedPets={allBannedPets}
           activeOfficialBannedPets={activeOfficialBannedPets}
@@ -984,6 +1028,8 @@ export default function RocoPetSimulator() {
           magicColor={selectedPet ? getMagicColor(selectedPet.magic) : undefined}
           tab={detailTab}
           onTabChange={setDetailTab}
+          highlightKey={highlightKey}
+          searchQuery={searchQuery}
           isOwned={selectedPet ? isPetOwned(selectedPet.id) : false}
           inLineup={selectedPet ? lineup.includes(selectedPet.id) : false}
           isBanned={selectedPet ? allBannedPets.includes(selectedPet.id) : false}

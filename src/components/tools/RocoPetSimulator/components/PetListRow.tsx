@@ -5,8 +5,9 @@ import React from 'react';
 import { Check, Minus, Palette, Plus, ShieldBan } from 'lucide-react';
 import { getPetIconUrlWithSkin, getTalentIconUrl, getAttributeIconUrl } from '../petAssets';
 import { getPetAttributes } from '@/data/rocoPetAttributes';
+import { getPetStats, getPetStatsTotal } from '@/data/rocoPetStats';
 import { skinPets, type Pet } from '@/data/rocoPets';
-import type { ContextMenuContext, MagicColorSet } from '../types';
+import type { ContextMenuContext, MagicColorSet, StatSortKey } from '../types';
 
 interface PetListRowProps {
   pet: Pet;
@@ -22,6 +23,8 @@ interface PetListRowProps {
   selectedSkinIndex?: number;
   selectedTalentId?: number;
   showSkinButton: boolean;
+  showStats?: boolean;
+  statSortKey?: StatSortKey;
   onSelect: (petId: number) => void;
   onToggleLineup: (petId: number) => void;
   onToggleBatchSelect: (petId: number) => void;
@@ -43,6 +46,8 @@ export default function PetListRow({
   selectedSkinIndex,
   selectedTalentId,
   showSkinButton,
+  showStats = false,
+  statSortKey = 'total',
   onSelect,
   onToggleLineup,
   onToggleBatchSelect,
@@ -54,6 +59,27 @@ export default function PetListRow({
   const localUrl = localPetIcon(imageId);
   const hasSkins = skinPets[pet.id] && skinPets[pet.id].length > 1;
   const highlighted = isSelected || (isBatchMode && isBatchSelected);
+
+  let statBadge: { label: string; value: number } | null = null;
+  if (showStats) {
+    if (statSortKey === 'total') {
+      const total = getPetStatsTotal(pet.id);
+      if (total !== undefined) statBadge = { label: '总和', value: total };
+    } else {
+      const stats = getPetStats(pet.id);
+      if (stats) {
+        const labels: Record<Exclude<StatSortKey, 'total'>, string> = {
+          hp: '精力',
+          atk: '物攻',
+          def: '物防',
+          spAtk: '魔攻',
+          spDef: '魔防',
+          speed: '速度',
+        };
+        statBadge = { label: labels[statSortKey], value: stats[statSortKey] };
+      }
+    }
+  }
 
   const handleClick = () => {
     if (isBatchMode) {
@@ -199,6 +225,11 @@ export default function PetListRow({
               />
             ) : null;
           })}
+          {statBadge && (
+            <span className="flex-shrink-0 rounded bg-[var(--color-muted)] px-1 text-[10px] tabular-nums text-[var(--color-muted-foreground)]">
+              {statBadge.label} {statBadge.value}
+            </span>
+          )}
         </div>
       </div>
 

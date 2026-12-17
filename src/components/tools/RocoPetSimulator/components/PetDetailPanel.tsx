@@ -1,7 +1,7 @@
 'use client';
 
 import { localPetIcon, localTalentIcon } from '../localIcons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
   BadgeX,
@@ -23,7 +23,7 @@ import {
 import Modal from '@/components/ui/Modal';
 import { getPetById, skinPets, getPetTalents, talentData, type Pet } from '@/data/rocoPets';
 import { getPetAnalysisText, getPetAnalysisUrl, getPetForumLink } from '@/data/rocoForumData';
-import { getPetStats, getPetStatsTotal } from '@/data/rocoPetStats';
+import { getPetStats } from '@/data/rocoPetStats';
 import { parsePetAnalysis, type ParsedAnalysis, type ParsedSkill } from '../analysis';
 import { getPetAttributes } from '@/data/rocoPetAttributes';
 import { getPetIconUrl, getTalentIconUrl, getAttributeIconUrl, getSkillAttribute } from '../petAssets';
@@ -41,6 +41,8 @@ interface PetDetailPanelProps {
   isOfficialBanned: boolean;
   selectedSkinIndex?: number;
   selectedTalentId?: number;
+  highlightKey?: string;
+  searchQuery?: string;
   onAddToLineup: (petId: number) => void;
   onRemoveFromLineup: (petId: number) => void;
   onToggleBan: (petId: number) => void;
@@ -50,13 +52,52 @@ interface PetDetailPanelProps {
   onContextMenu: (e: React.MouseEvent, petId: number, context: ContextMenuContext) => void;
 }
 
+/** 转义正则元字符，便于把用户输入当作字面量拆分文本 */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** 在文本中高亮搜索词；保留空白与换行排版 */
+function HighlightText({ text, query }: { text: string; query?: string }) {
+  const trimmed = query?.trim();
+  if (!trimmed) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${escapeRegExp(trimmed)})`, 'g'));
+  if (parts.length === 1) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, index) =>
+        part === trimmed ? (
+          <mark
+            key={index}
+            className="rounded bg-amber-300/60 px-0.5 text-inherit dark:bg-amber-500/40"
+          >
+            {part}
+          </mark>
+        ) : (
+          <React.Fragment key={index}>{part}</React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+/** 高亮卡片冒泡到滚动容器时使用的 DOM id 前缀 */
+const SKILL_CARD_ID_PREFIX = 'roco-skill-card-';
+const TALENT_CARD_ID_PREFIX = 'roco-talent-card-';
+function skillCardDomId(index: number): string {
+  return `${SKILL_CARD_ID_PREFIX}${index}`;
+}
+function talentCardDomId(index: number): string {
+  return `${TALENT_CARD_ID_PREFIX}${index}`;
+}
+
 /** 解析文本的段落排版：按正文统一排版（不做标题文本推断）。 */
-function AnalysisBlocks({ blocks }: { blocks: string[] }) {
+function AnalysisBlocks({ blocks, query }: { blocks: string[]; query?: string }) {
   return (
     <div className="space-y-2.5">
       {blocks.map((block, index) => (
         <p key={index} className="whitespace-pre-wrap break-words text-[15px] leading-8 text-[var(--color-foreground)]">
-          {block}
+          <HighlightText text={block} query={query} />
         </p>
       ))}
     </div>
@@ -80,17 +121,41 @@ function AttributeIcon({ attribute, className }: { attribute: string; className?
 }
 
 /** 单个技能卡片：标题行 + 类型/威力/PP/先手值标签 + 效果段落 */
-function SkillCard({ skill, index }: { skill: ParsedSkill; index: number }) {
+function SkillCard({
+  skill,
+  index,
+  isHighlighted,
+  cardId,
+  searchQuery,
+}: {
+  skill: ParsedSkill;
+  index: number;
+  isHighlighted?: boolean;
+  cardId?: string;
+  searchQuery?: string;
+}) {
   const attribute = getSkillAttribute(skill.category);
   return (
-    <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/70 shadow-[var(--shadow-card)]">
+    <section
+      id={cardId}
+      data-highlighted={isHighlighted ? 'true' : undefined}
+      className={`overflow-hidden rounded-2xl border bg-[var(--color-card)]/70 shadow-[var(--shadow-card)] ${
+        isHighlighted
+          ? 'border-[var(--color-primary)]/60 ring-2 ring-[var(--color-primary)]/60 shadow-[var(--shadow-glow)]'
+          : 'border-[var(--color-border)]'
+      }`}
+    >
       <header className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-muted)]/50 px-4 py-3 sm:px-5">
         <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary)]/10 text-[11px] font-bold tabular-nums text-[var(--color-primary)]">
           {String(index).padStart(2, '0')}
         </span>
-        <h4 className="text-base font-bold text-[var(--color-foreground)]">{skill.name}</h4>
+        <h4 className="text-base font-bold text-[var(--color-foreground)]">
+          <HighlightText text={skill.name} query={searchQuery} />
+        </h4>
         {skill.note && (
-          <span className="text-xs text-[var(--color-muted-foreground)]">{skill.note}</span>
+          <span className="text-xs text-[var(--color-muted-foreground)]">
+            <HighlightText text={skill.note} query={searchQuery} />
+          </span>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)]">
@@ -123,11 +188,13 @@ function SkillCard({ skill, index }: { skill: ParsedSkill; index: number }) {
             命中
           </span>
           <Info className="mt-1 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-          <span className="whitespace-pre-wrap break-words font-medium">{skill.accuracy}</span>
+          <span className="whitespace-pre-wrap break-words font-medium">
+            <HighlightText text={skill.accuracy} query={searchQuery} />
+          </span>
         </div>
       )}
       <div className="px-4 py-4 sm:px-5">
-        <AnalysisBlocks blocks={skill.blocks} />
+        <AnalysisBlocks blocks={skill.blocks} query={searchQuery} />
       </div>
     </section>
   );
@@ -177,15 +244,29 @@ function TalentCard({
   blocks,
   talentId,
   sharedIcons,
+  isHighlighted,
+  cardId,
+  searchQuery,
 }: {
   title: string;
   shared: boolean;
   blocks: string[];
   talentId?: number;
   sharedIcons?: number[];
+  isHighlighted?: boolean;
+  cardId?: string;
+  searchQuery?: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-purple-400/30 bg-purple-500/[0.04] shadow-[var(--shadow-card)]">
+    <div
+      id={cardId}
+      data-highlighted={isHighlighted ? 'true' : undefined}
+      className={`overflow-hidden rounded-2xl border shadow-[var(--shadow-card)] ${
+        isHighlighted
+          ? 'border-[var(--color-primary)]/60 bg-purple-500/[0.04] ring-2 ring-[var(--color-primary)]/60 shadow-[var(--shadow-glow)]'
+          : 'border-purple-400/30 bg-purple-500/[0.04]'
+      }`}
+    >
       <header className="flex flex-wrap items-center gap-2.5 border-b border-purple-400/20 bg-purple-500/10 px-4 py-2.5 sm:px-5">
         {talentId !== undefined ? (
           <TalentIcon talentId={talentId} className="h-7 w-7 flex-shrink-0 rounded-lg object-cover" />
@@ -201,7 +282,7 @@ function TalentCard({
           </div>
         ) : null}
         <h4 className="text-[15px] font-bold text-purple-600 dark:text-purple-400">
-          {formatTalentTitle(title)}
+          <HighlightText text={formatTalentTitle(title)} query={searchQuery} />
         </h4>
         {shared && (
           <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[11px] font-medium text-purple-600 dark:text-purple-400">
@@ -210,7 +291,7 @@ function TalentCard({
         )}
       </header>
       <div className="px-4 py-4 sm:px-5">
-        <AnalysisBlocks blocks={blocks} />
+        <AnalysisBlocks blocks={blocks} query={searchQuery} />
       </div>
     </div>
   );
@@ -243,9 +324,13 @@ function AnalysisMeta({ label, analysisUrl }: { label: string; analysisUrl?: str
 function TalentAnalysisView({
   parsed,
   analysisUrl,
+  highlightKey,
+  searchQuery,
 }: {
   parsed: ParsedAnalysis;
   analysisUrl?: string;
+  highlightKey?: string;
+  searchQuery?: string;
 }) {
   const talentCount = parsed.talents.filter(t => !t.shared).length || parsed.talents.length;
   const talentIcons = parsed.talents
@@ -268,6 +353,9 @@ function TalentAnalysisView({
               blocks={talent.blocks}
               talentId={talent.shared ? undefined : resolveTalentId(talent.title)}
               sharedIcons={talent.shared ? talentIcons : undefined}
+              isHighlighted={!!highlightKey && talent.title === highlightKey}
+              cardId={talentCardDomId(index)}
+              searchQuery={searchQuery}
             />
           ))}
         </div>
@@ -285,9 +373,13 @@ function TalentAnalysisView({
 function SkillAnalysisView({
   parsed,
   analysisUrl,
+  highlightKey,
+  searchQuery,
 }: {
   parsed: ParsedAnalysis;
   analysisUrl?: string;
+  highlightKey?: string;
+  searchQuery?: string;
 }) {
   return (
     <div className="space-y-5">
@@ -303,7 +395,7 @@ function SkillAnalysisView({
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             被动特性
           </h3>
-          <AnalysisBlocks blocks={parsed.intro} />
+          <AnalysisBlocks blocks={parsed.intro} query={searchQuery} />
         </section>
       )}
 
@@ -319,7 +411,14 @@ function SkillAnalysisView({
           </h3>
           <div className="space-y-4">
             {parsed.skills.map((skill, index) => (
-              <SkillCard key={`${skill.name}-${index}`} skill={skill} index={index + 1} />
+              <SkillCard
+                key={`${skill.name}-${index}`}
+                skill={skill}
+                index={index + 1}
+                isHighlighted={!!highlightKey && skill.name === highlightKey}
+                cardId={skillCardDomId(index)}
+                searchQuery={searchQuery}
+              />
             ))}
           </div>
         </section>
@@ -334,7 +433,7 @@ function SkillAnalysisView({
       {parsed.footer.length > 0 && (
         <div className="mx-auto max-w-4xl space-y-1 text-right text-xs text-[var(--color-muted-foreground)]">
           {parsed.footer.map((line, index) => (
-            <p key={index}>{line}</p>
+            <p key={index}><HighlightText text={line} query={searchQuery} /></p>
           ))}
         </div>
       )}
@@ -345,7 +444,6 @@ function SkillAnalysisView({
 /** 种族值：按资料卡的朴素两行表格样式展示（精力/物攻/物防/魔攻/魔防/速度） */
 function PetStatsInline({ petId }: { petId: number }) {
   const stats = getPetStats(petId);
-  const total = getPetStatsTotal(petId);
   if (!stats) return null;
 
   const items: Array<{ label: string; value: number }> = [
@@ -372,11 +470,6 @@ function PetStatsInline({ petId }: { petId: number }) {
           </div>
         ))}
       </div>
-      {total !== undefined && (
-        <span className="shrink-0 text-xs text-[var(--color-muted-foreground)]">
-          总和 <span className="font-semibold tabular-nums text-[var(--color-foreground)]">{total}</span>
-        </span>
-      )}
     </div>
   );
 }
@@ -393,6 +486,8 @@ export default function PetDetailPanel({
   isOfficialBanned,
   selectedSkinIndex,
   selectedTalentId,
+  highlightKey,
+  searchQuery,
   onAddToLineup,
   onRemoveFromLineup,
   onToggleBan,
@@ -402,11 +497,25 @@ export default function PetDetailPanel({
   onContextMenu,
 }: PetDetailPanelProps) {
   const [zoomed, setZoomed] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   // 切换宠物时关闭放大查看
   useEffect(() => {
     setZoomed(false);
   }, [pet?.id]);
+
+  // 定位被搜索命中的技能/血脉卡片：只在详情内容区内滚动，避免带动整页滚动
+  useEffect(() => {
+    if (!highlightKey) return;
+    const container = scrollAreaRef.current;
+    if (!container) return;
+    const target = container.querySelector<HTMLElement>('[data-highlighted="true"]');
+    if (!target) return;
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const delta = targetRect.top - containerRect.top - (containerRect.height - targetRect.height) / 2;
+    container.scrollTo({ top: container.scrollTop + delta, behavior: 'smooth' });
+  }, [highlightKey, tab, pet?.id]);
 
   if (!pet || !magicColor) {
     return (
@@ -652,7 +761,7 @@ export default function PetDetailPanel({
       </div>
 
       {/* 内容区 */}
-      <div className="min-h-[40vh] flex-1 overflow-y-auto p-4 sm:p-6">
+      <div ref={scrollAreaRef} className="min-h-[40vh] flex-1 overflow-y-auto p-4 sm:p-6">
         {activeTab === 'card' && (
           hasCard ? (
             <div className="mx-auto max-w-4xl space-y-3">
@@ -702,12 +811,22 @@ export default function PetDetailPanel({
         )}
 
         {activeTab === 'talent' && hasTalentTab && parsedAnalysis && (
-          <TalentAnalysisView parsed={parsedAnalysis} analysisUrl={analysisUrl} />
+          <TalentAnalysisView
+            parsed={parsedAnalysis}
+            analysisUrl={analysisUrl}
+            highlightKey={highlightKey}
+            searchQuery={searchQuery}
+          />
         )}
 
         {activeTab === 'analysis' && (
           parsedAnalysis ? (
-            <SkillAnalysisView parsed={parsedAnalysis} analysisUrl={analysisUrl} />
+            <SkillAnalysisView
+              parsed={parsedAnalysis}
+              analysisUrl={analysisUrl}
+              highlightKey={highlightKey}
+              searchQuery={searchQuery}
+            />
           ) : (
             <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-[var(--color-muted-foreground)]">
               <BookOpen className="h-8 w-8 opacity-50" aria-hidden="true" />
