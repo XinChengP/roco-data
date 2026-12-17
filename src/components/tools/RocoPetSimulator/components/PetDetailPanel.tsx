@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../localIcons';
 import React, { useEffect, useState } from 'react';
 import {
   BadgeCheck,
@@ -149,7 +150,7 @@ function resolveTalentId(title: string): number | undefined {
 
 /** 优先使用本地已有的血脉图标资源，加载失败再回退官方 CDN */
 function TalentIcon({ talentId, className }: { talentId: number; className: string }) {
-  const localUrl = `/roco-icons/talents/${talentId}.png`;
+  const localUrl = localTalentIcon(talentId);
   const networkUrl = getTalentIconUrl(talentId);
   return (
     <img
@@ -420,7 +421,7 @@ export default function PetDetailPanel({
   }
 
   const imageId = pet.imageId || pet.id;
-  const localIcon = `/roco-icons/pets/${imageId}.png`;
+  const localIcon = localPetIcon(imageId);
   const link = getPetForumLink(pet.id);
   const cardUrl = link?.card;
   const cardSource = link?.cardSource;

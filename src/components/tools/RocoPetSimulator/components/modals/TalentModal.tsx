@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../../localIcons';
 import React from 'react';
 import { Check, Dna } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -56,7 +57,7 @@ export default function TalentModal({
           if (!talent) return null;
           const isSelected = selectedTalentId === talentId;
           const networkUrl = getTalentIconUrl(talentId);
-          const localUrl = `/roco-icons/talents/${talentId}.png`;
+          const localUrl = localTalentIcon(talentId);
 
           const handleTalentModalError = (e: React.SyntheticEvent<HTMLImageElement>) => {
             const img = e.currentTarget;

@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../localIcons';
 import React from 'react';
 import { Ban, ExternalLink, ListPlus, RotateCcw, Trash2, X } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -93,7 +94,7 @@ export default function BannedModal({
             if (!pet) return null;
             const isOfficial = activeOfficialBannedPets.includes(petId);
             const imageId = pet.imageId || pet.id;
-            const localUrl = `/roco-icons/pets/${imageId}.png`;
+            const localUrl = localPetIcon(imageId);
             return (
               <div
                 key={petId}

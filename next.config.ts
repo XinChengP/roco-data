@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   basePath,
   assetPrefix: basePath,
   trailingSlash: true,
+  // 供前端拼接本地兜底图标路径：GitHub Pages 项目页需要 /<repo> 前缀
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
 };
 
 export default nextConfig;

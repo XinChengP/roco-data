@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../localIcons';
 import React from 'react';
 import {
   Info,
@@ -151,7 +152,7 @@ export default function LineupBar({
             const selectedTalentId = selectedTalents[pet.id];
             const skinIndex = selectedSkins[pet.id];
             const imageUrl = getPetIconUrlWithSkin(pet.imageId || pet.id, pet.id, skinIndex, !!skinPets[pet.id]);
-            const localUrl = `/roco-icons/pets/${pet.imageId || pet.id}.png`;
+            const localUrl = localPetIcon(pet.imageId || pet.id);
             const isDragged = draggedIndex === index;
             const isDragOver = dragOverIndex === index;
             const color = getMagicColor(pet.magic);
@@ -202,7 +203,7 @@ export default function LineupBar({
                       draggable={false}
                       onError={(e) => {
                         const img = e.currentTarget;
-                        const talentLocal = `/roco-icons/talents/${selectedTalentId}.png`;
+                        const talentLocal = localTalentIcon(selectedTalentId);
                         if (img.src !== talentLocal) img.src = talentLocal;
                       }}
                       className="h-3.5 w-3.5 rounded-full"

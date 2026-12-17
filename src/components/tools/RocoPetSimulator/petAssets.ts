@@ -5,6 +5,8 @@
  * 现收敛到本模块。皮肤版 id 规则：前缀 1 + 三位补零宠物 id + (skinIndex - 1)。
  */
 
+import { localAttributeIcon } from './localIcons';
+
 /** 三位补零的宠物 id */
 const padPetId = (id: number | string): string => String(id).padStart(3, '0');
 
@@ -71,12 +73,12 @@ const ATTRIBUTE_ICON_SLUGS: Record<string, string> = {
 export const PET_ATTRIBUTE_NAMES = Object.keys(ATTRIBUTE_ICON_SLUGS);
 
 /**
- * 属性（系别）图标地址：/roco-icons/attributes/{slug}.png
+ * 属性（系别）图标地址：本地兜底资源（自动带 GitHub Pages basePath）
  * 未知属性返回 null
  */
 export function getAttributeIconUrl(attribute: string): string | null {
   const slug = ATTRIBUTE_ICON_SLUGS[attribute.trim()];
-  return slug ? `/roco-icons/attributes/${slug}.png` : null;
+  return slug ? localAttributeIcon(slug) : null;
 }
 
 /**

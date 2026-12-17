@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../localIcons';
 import React from 'react';
 import { Check, Minus, Palette, Plus, ShieldBan } from 'lucide-react';
 import { getPetIconUrlWithSkin, getTalentIconUrl, getAttributeIconUrl } from '../petAssets';
@@ -50,7 +51,7 @@ export default function PetListRow({
 }: PetListRowProps) {
   const imageId = pet.imageId || pet.id;
   const networkUrl = getPetIconUrlWithSkin(imageId, pet.id, selectedSkinIndex, !!skinPets[pet.id]);
-  const localUrl = `/roco-icons/pets/${imageId}.png`;
+  const localUrl = localPetIcon(imageId);
   const hasSkins = skinPets[pet.id] && skinPets[pet.id].length > 1;
   const highlighted = isSelected || (isBatchMode && isBatchSelected);
 
@@ -122,7 +123,7 @@ export default function PetListRow({
             title="已选血脉"
           >
             <img
-              src={`/roco-icons/talents/${selectedTalentId}.png`}
+              src={localTalentIcon(selectedTalentId)}
               alt="血脉"
               loading="lazy"
               decoding="async"

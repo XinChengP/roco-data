@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../../localIcons';
 import React from 'react';
 import { Check, Palette } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -42,7 +43,7 @@ export default function SkinModal({
             ? getPetIconUrl(imageId)
             : getPetSkinIconUrl(pet.id, index);
           // 本地备用URL
-          const localUrl = `/roco-icons/pets/${imageId}.png`;
+          const localUrl = localPetIcon(imageId);
 
           const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
             const img = e.currentTarget;

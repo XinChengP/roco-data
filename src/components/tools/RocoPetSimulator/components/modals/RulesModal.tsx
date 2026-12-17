@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../../localIcons';
 import React from 'react';
 import { Info, Shield } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
@@ -29,7 +30,7 @@ export default function RulesModal({ isDark, onClose }: RulesModalProps) {
               {group.map(petId => {
                 const pet = getPetById(petId);
                 if (!pet) return null;
-                const localIcon = `/roco-icons/pets/${pet.imageId || pet.id}.png`;
+                const localIcon = localPetIcon(pet.imageId || pet.id);
                 return (
                   <span key={petId} className="flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] py-1 pl-1 pr-3 text-sm text-[var(--color-foreground)]">
                     <img

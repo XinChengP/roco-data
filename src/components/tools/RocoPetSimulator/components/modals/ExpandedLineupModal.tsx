@@ -1,5 +1,6 @@
 'use client';
 
+import { localPetIcon, localTalentIcon } from '../../localIcons';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -182,7 +183,7 @@ export default function ExpandedLineupModal({
               // 处理阵容宠物图片加载失败
               const handleLineupPetImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
                 const img = e.currentTarget;
-                const localUrl = `/roco-icons/pets/${pet.imageId || pet.id}.png`;
+                const localUrl = localPetIcon(pet.imageId || pet.id);
                 if (img.src !== localUrl) {
                   img.src = localUrl;
                 }
@@ -192,7 +193,7 @@ export default function ExpandedLineupModal({
               const selectedTalentId = selectedTalents[pet.id];
               const handleLineupTalentImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
                 const img = e.currentTarget;
-                const localUrl = `/roco-icons/talents/${selectedTalentId}.png`;
+                const localUrl = localTalentIcon(selectedTalentId);
                 if (img.src !== localUrl) {
                   img.src = localUrl;
                 }
