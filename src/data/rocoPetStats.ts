@@ -125,7 +125,7 @@ export const petStats: Record<number, PetStats> = {
   3260: { hp: 148, atk: 60, def: 144, spAtk: 151, spDef: 139, speed: 123 },
   3261: { hp: 159, atk: 150, def: 137, spAtk: 61, spDef: 130, speed: 128 },
   3262: { hp: 165, atk: 115, def: 141, spAtk: 150, spDef: 140, speed: 135 },
-  3266: { hp: 100, atk: 100, def: 100, spAtk: 50, spDef: 100, speed: 100 },
+  3266: { hp: 151, atk: 148, def: 139, spAtk: 86, spDef: 134, speed: 143 },
   3277: { hp: 160, atk: 148, def: 135, spAtk: 66, spDef: 132, speed: 110 },
   3285: { hp: 166, atk: 70, def: 135, spAtk: 150, spDef: 133, speed: 130 },
   3294: { hp: 159, atk: 106, def: 125, spAtk: 151, spDef: 135, speed: 135 },
