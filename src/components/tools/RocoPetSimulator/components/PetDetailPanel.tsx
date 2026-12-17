@@ -69,7 +69,7 @@ function HighlightText({ text, query }: { text: string; query?: string }) {
         part === trimmed ? (
           <mark
             key={index}
-            className="rounded bg-amber-300/60 px-0.5 text-inherit dark:bg-amber-500/40"
+            className="rounded bg-amber-300/50 px-0.5 text-inherit dark:bg-amber-500/30"
           >
             {part}
           </mark>
@@ -139,9 +139,9 @@ function SkillCard({
     <section
       id={cardId}
       data-highlighted={isHighlighted ? 'true' : undefined}
-      className={`overflow-hidden rounded-2xl border bg-[var(--color-card)]/70 shadow-[var(--shadow-card)] ${
+      className={`overflow-hidden rounded-2xl border bg-[var(--color-card)]/70 shadow-[var(--shadow-card)] transition-shadow duration-200 ${
         isHighlighted
-          ? 'border-[var(--color-primary)]/60 ring-2 ring-[var(--color-primary)]/60 shadow-[var(--shadow-glow)]'
+          ? 'border-[var(--color-primary)]/70 ring-2 ring-[var(--color-primary)]/50 ring-offset-2 ring-offset-[var(--color-card)] shadow-[var(--shadow-glow)]'
           : 'border-[var(--color-border)]'
       }`}
     >
@@ -261,9 +261,9 @@ function TalentCard({
     <div
       id={cardId}
       data-highlighted={isHighlighted ? 'true' : undefined}
-      className={`overflow-hidden rounded-2xl border shadow-[var(--shadow-card)] ${
+      className={`overflow-hidden rounded-2xl border shadow-[var(--shadow-card)] transition-shadow duration-200 ${
         isHighlighted
-          ? 'border-[var(--color-primary)]/60 bg-purple-500/[0.04] ring-2 ring-[var(--color-primary)]/60 shadow-[var(--shadow-glow)]'
+          ? 'border-[var(--color-primary)]/70 bg-purple-500/[0.06] ring-2 ring-[var(--color-primary)]/50 ring-offset-2 ring-offset-[var(--color-card)] shadow-[var(--shadow-glow)]'
           : 'border-purple-400/30 bg-purple-500/[0.04]'
       }`}
     >
@@ -456,11 +456,13 @@ function PetStatsInline({ petId }: { petId: number }) {
   ];
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span className="shrink-0 text-xs font-medium text-[var(--color-muted-foreground)]">种族值</span>
-      <div className="grid min-w-[260px] flex-1 grid-cols-6 gap-px overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-border)] text-center text-xs">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span className="shrink-0 rounded-md bg-[var(--color-muted)]/70 px-1.5 py-1 text-[11px] font-semibold tracking-wide text-[var(--color-muted-foreground)]">
+        种族值
+      </span>
+      <div className="grid min-w-[240px] flex-1 grid-cols-6 gap-px overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-border)] text-center text-[11px]">
         {items.map(item => (
-          <div key={item.label} className="bg-[var(--color-muted)]/70 px-1 py-1 font-medium text-[var(--color-foreground)]">
+          <div key={item.label} className="bg-[var(--color-muted)]/70 px-1 py-1 font-medium text-[var(--color-muted-foreground)]">
             {item.label}
           </div>
         ))}
@@ -589,36 +591,43 @@ export default function PetDetailPanel({
             </span>
           </div>
 
-          {/* 名称与状态标签 */}
-          <div className="min-w-0 flex-1">
+          {/* 名称 / 状态 / 元信息 / 操作，按层级自上而下分组 */}
+          <div className="min-w-0 flex-1 space-y-3">
+            {/* 1. 名称 + 状态标签 */}
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-foreground)] sm:text-[28px]">
                 {pet.name}
               </h2>
-              {isOwned && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-xs font-semibold text-green-700 dark:text-green-400">
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  已拥有
-                </span>
-              )}
-              {inLineup && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-primary)]/25 bg-[var(--color-primary)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
-                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  已在阵容
-                </span>
-              )}
-              {isBanned && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
-                  <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isOfficialBanned ? '官方每周禁赛' : '已禁赛'}
-                </span>
+              {(isOwned || inLineup || isBanned) && (
+                <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-[var(--color-border)]/60 bg-[var(--color-card)]/60 px-1.5 py-1">
+                  {isOwned && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-[11px] font-semibold text-green-700 dark:text-green-400">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      已拥有
+                    </span>
+                  )}
+                  {inLineup && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-primary)]/25 bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--color-primary)]">
+                      <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      已在阵容
+                    </span>
+                  )}
+                  {isBanned && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                      <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
+                      {isOfficialBanned ? '官方每周禁赛' : '已禁赛'}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
-              <span className="inline-flex items-center rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+
+            {/* 2. 基础信息 chips：统一承载在一条浅色表面内 */}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--color-border)]/50 bg-[var(--color-muted)]/40 p-1.5 text-xs text-[var(--color-muted-foreground)]">
+              <span className="inline-flex items-center rounded-lg bg-[var(--color-card)]/80 px-2 py-1 font-medium shadow-sm">
                 编号 #{pet.id}
               </span>
-              <span className="inline-flex items-center rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+              <span className="inline-flex items-center rounded-lg bg-[var(--color-card)]/80 px-2 py-1 font-medium shadow-sm">
                 魔力值 {pet.magic}
               </span>
               {petAttributeList.length > 0 && (
@@ -626,7 +635,7 @@ export default function PetDetailPanel({
                   {petAttributeList.map(attr => (
                     <span
                       key={attr}
-                      className="inline-flex items-center gap-0.5 rounded-full bg-[var(--color-muted)]/70 py-1 pl-0.5 pr-2 font-medium text-[var(--color-foreground)]"
+                      className="inline-flex items-center gap-0.5 rounded-full bg-[var(--color-card)]/80 py-1 pl-0.5 pr-2 font-medium text-[var(--color-foreground)] shadow-sm"
                     >
                       <AttributeIcon attribute={attr} className="h-4 w-4 object-contain" />
                       {attr}
@@ -635,95 +644,107 @@ export default function PetDetailPanel({
                 </span>
               )}
               {hasSkins && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-card)]/80 px-2 py-1 font-medium shadow-sm">
                   <Palette className="h-3.5 w-3.5" aria-hidden="true" />
                   外观 {skinPets[pet.id].length} 种
                 </span>
               )}
               {hasTalents && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-card)]/80 px-2 py-1 font-medium shadow-sm">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   可选血脉 {petTalents.length} 种
                 </span>
               )}
             </div>
 
-            <PetStatsInline petId={pet.id} />
+            {/* 3. 种族值：独立分区，与元信息对齐 */}
+            <div className="rounded-xl border border-[var(--color-border)]/50 bg-[var(--color-muted)]/25 px-2 py-2">
+              <PetStatsInline petId={pet.id} />
+            </div>
 
-            {/* 操作按钮 */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {inLineup ? (
+            {/* 4. 操作按钮：主要操作与状态切换分组，尺寸统一 */}
+            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)]/60 pt-3">
+              {/* 主要操作 */}
+              <div className="flex flex-wrap items-center gap-2">
+                {inLineup ? (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveFromLineup(pet.id)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-green-500/20 bg-green-500/10 px-3 text-xs font-semibold text-green-700 transition-all duration-150 hover:bg-green-500/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/50 dark:text-green-400"
+                  >
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    移出阵容
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onAddToLineup(pet.id)}
+                    disabled={isBanned}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3 text-xs font-semibold text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)] transition-all duration-150 hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+                    title={isBanned ? '禁赛宠物无法加入阵容' : '加入阵容'}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    加入阵容
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => onRemoveFromLineup(pet.id)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-green-500/20 bg-green-500/10 px-3.5 text-xs font-semibold text-green-700 transition-all duration-150 hover:bg-green-500/15 active:scale-[0.98] dark:text-green-400"
+                  onClick={() => onToggleBan(pet.id)}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+                    isBanned
+                      ? 'border-green-500/20 bg-green-500/10 text-green-700 hover:bg-green-500/15 dark:text-green-400'
+                      : 'border-red-500/20 bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400'
+                  }`}
                 >
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  移出阵容
+                  {isBanned ? <ShieldOff className="h-4 w-4" aria-hidden="true" /> : <ShieldBan className="h-4 w-4" aria-hidden="true" />}
+                  {isBanned ? '移出禁赛' : '加入禁赛'}
                 </button>
-              ) : (
                 <button
                   type="button"
-                  onClick={() => onAddToLineup(pet.id)}
-                  disabled={isBanned}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)] transition-all duration-150 hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-                  title={isBanned ? '禁赛宠物无法加入阵容' : '加入阵容'}
+                  onClick={() => onToggleOwnership(pet.id)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-muted)] px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  加入阵容
+                  {isOwned ? <BadgeX className="h-4 w-4" aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" aria-hidden="true" />}
+                  {isOwned ? '标记为未拥有' : '标记为已拥有'}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onToggleBan(pet.id)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
-                  isBanned
-                    ? 'border-green-500/20 bg-green-500/10 text-green-700 hover:bg-green-500/15 dark:text-green-400'
-                    : 'border-red-500/20 bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400'
-                }`}
-              >
-                {isBanned ? <ShieldOff className="h-4 w-4" aria-hidden="true" /> : <ShieldBan className="h-4 w-4" aria-hidden="true" />}
-                {isBanned ? '移出禁赛' : '加入禁赛'}
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleOwnership(pet.id)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-muted)] px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15 active:scale-[0.98]"
-              >
-                {isOwned ? <BadgeX className="h-4 w-4" aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" aria-hidden="true" />}
-                {isOwned ? '标记为未拥有' : '标记为已拥有'}
-              </button>
-              {hasSkins && (
+              </div>
+
+              <span className="hidden h-5 w-px bg-[var(--color-border)] sm:block" aria-hidden="true" />
+
+              {/* 外观 / 血脉 / 更多 */}
+              <div className="flex flex-wrap items-center gap-2">
+                {hasSkins && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenSkin(pet.id)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 text-xs font-semibold text-amber-600 transition-all duration-150 hover:bg-amber-500/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:text-amber-400"
+                  >
+                    <Palette className="h-4 w-4" aria-hidden="true" />
+                    外观：{selectedSkinName || skinPets[pet.id][0]}
+                  </button>
+                )}
+                {hasTalents && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenTalent(pet.id)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-purple-500/20 bg-purple-500/10 px-3 text-xs font-semibold text-purple-600 transition-all duration-150 hover:bg-purple-500/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 dark:text-purple-400"
+                  >
+                    {selectedTalentId && selectedTalentId !== 0 && (
+                      <TalentIcon talentId={selectedTalentId} className="h-4 w-4 rounded-full object-cover" />
+                    )}
+                    <span>血脉：{selectedTalentName || '未选择'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => onOpenSkin(pet.id)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 text-xs font-semibold text-amber-600 transition-all duration-150 hover:bg-amber-500/15 active:scale-[0.98] dark:text-amber-400"
+                  onClick={(e) => onContextMenu(e, pet.id, 'list')}
+                  aria-label="更多操作"
+                  title="更多操作"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-muted)] text-[var(--color-muted-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15 hover:text-[var(--color-foreground)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
                 >
-                  <Palette className="h-4 w-4" aria-hidden="true" />
-                  外观：{selectedSkinName || skinPets[pet.id][0]}
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </button>
-              )}
-              {hasTalents && (
-                <button
-                  type="button"
-                  onClick={() => onOpenTalent(pet.id)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-purple-500/20 bg-purple-500/10 px-3 text-xs font-semibold text-purple-600 transition-all duration-150 hover:bg-purple-500/15 active:scale-[0.98] dark:text-purple-400"
-                >
-                  {selectedTalentId && selectedTalentId !== 0 && (
-                    <TalentIcon talentId={selectedTalentId} className="h-4 w-4 rounded-full object-cover" />
-                  )}
-                  <span>血脉：{selectedTalentName || '未选择'}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={(e) => onContextMenu(e, pet.id, 'list')}
-                aria-label="更多操作"
-                title="更多操作"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-muted)] text-[var(--color-muted-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15 hover:text-[var(--color-foreground)] active:scale-[0.98]"
-              >
-                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </div>
             </div>
           </div>
         </div>
@@ -746,7 +767,7 @@ export default function PetDetailPanel({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => onTabChange(item.key)}
-                className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 ${
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50 ${
                   isActive
                     ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
                     : 'text-[var(--color-muted-foreground)] hover:bg-[var(--color-card)]/60 hover:text-[var(--color-foreground)]'

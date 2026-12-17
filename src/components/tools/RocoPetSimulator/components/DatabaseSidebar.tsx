@@ -15,6 +15,7 @@ import {
   ListChecks,
   Search,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { isPetHidden, type Pet } from '@/data/rocoPets';
@@ -60,9 +61,15 @@ interface DatabaseSidebarProps {
 }
 
 const chipBase =
-  'inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-200 hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+  'inline-flex h-6 items-center justify-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none transition-all duration-200 hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
 const chipIdle =
   'bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)]/20';
+
+// 统一的小标签样式：图标 + 大写文字，作为每个控件组的行首提示。
+const SortIcon = ArrowDownUp;
+const groupLabel =
+  'flex w-11 flex-shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]';
+const groupRow = 'flex items-center gap-2';
 
 export default function DatabaseSidebar({
   statSort,
@@ -155,145 +162,166 @@ export default function DatabaseSidebar({
       aria-label="宠物数据库"
       className="flex max-h-[52vh] w-full flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/70 shadow-[var(--shadow-card)] backdrop-blur-xl transition-colors lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:max-h-none lg:w-[330px] xl:w-[360px]"
     >
-      {/* 顶部搜索与筛选 */}
-      <div className="flex-shrink-0 space-y-4 border-b border-[var(--color-border)] bg-[var(--color-card)]/60 p-3 sm:p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-              <Layers3 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h2>宠物数据库</h2>
-          </div>
-          <span className="rounded-full bg-[var(--color-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-muted-foreground)]">
-            筛选与浏览
+      {/* 搜索与筛选（紧凑分组：搜索 → 筛选 → 操作 → 排序） */}
+      <div className="flex-shrink-0 space-y-2 border-b border-[var(--color-border)] bg-[var(--color-card)]/60 p-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+            <Layers3 className="h-4 w-4" aria-hidden="true" />
           </span>
+          <h2>宠物数据库</h2>
         </div>
 
-        {/* 搜索框 */}
-        <div className="relative">
-          <label htmlFor="pet-search" className="sr-only">
-            搜索宠物名称或编号
-          </label>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-muted-foreground)]"
-            aria-hidden="true"
-          />
-          <input
-            id="pet-search"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder="搜索宠物名称或编号..."
-            className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] py-2 pl-9 pr-9 text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] transition-colors focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
-          />
-          {searchQuery && (
+        {/* 搜索 */}
+        <div className={groupRow}>
+          <span className={groupLabel} aria-hidden="true">
+            <Search className="h-3 w-3" />
+            搜索
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="pet-search" className="sr-only">
+              搜索宠物名称或编号
+            </label>
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+              aria-hidden="true"
+            />
+            <input
+              id="pet-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder="搜索宠物名称或编号..."
+              className="h-8 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] pl-8 pr-8 text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] transition-colors focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => onSearchQueryChange('')}
+                className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--color-muted)] text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-accent)]/20 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                title="清空搜索"
+                aria-label="清空搜索"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : (
+              <kbd
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[var(--color-border)] bg-[var(--color-muted)] px-1 text-[10px] leading-4 text-[var(--color-muted-foreground)]"
+                aria-hidden="true"
+              >
+                /
+              </kbd>
+            )}
+          </div>
+        </div>
+
+        {/* 筛选：魔力 + 拥有状态 */}
+        <div className="space-y-1.5 border-t border-[var(--color-border)]/70 pt-2">
+          <fieldset className={groupRow}>
+            <legend className="sr-only">魔力筛选</legend>
+            <span className={groupLabel} aria-hidden="true">
+              <Sparkles className="h-3 w-3" />
+              魔力
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+              {MAGIC_FILTERS.map((filter) => {
+                const active = magicFilter === filter.value;
+                return (
+                  <button
+                    key={filter.value}
+                    type="button"
+                    onClick={() => onMagicFilterChange(filter.value)}
+                    aria-pressed={active}
+                    className={`${chipBase} ${
+                      active
+                        ? `${filter.color.light} ${filter.badge.light} shadow-[var(--shadow-glow)]`
+                        : chipIdle
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <div className={groupRow}>
+            <span className={groupLabel} aria-hidden="true">
+              <SlidersHorizontal className="h-3 w-3" />
+              拥有
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onToggleOwnershipFilter('owned')}
+                aria-pressed={ownershipFilter === 'owned'}
+                className={`${chipBase} ${
+                  ownershipFilter === 'owned'
+                    ? 'bg-green-500 text-white shadow-[var(--shadow-glow)]'
+                    : chipIdle
+                }`}
+                title={ownershipFilter === 'owned' ? '显示全部宠物' : '只显示已拥有的宠物'}
+              >
+                <Check className="h-3 w-3" aria-hidden="true" />
+                已拥有
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleOwnershipFilter('unowned')}
+                aria-pressed={ownershipFilter === 'unowned'}
+                className={`${chipBase} ${
+                  ownershipFilter === 'unowned'
+                    ? 'bg-red-500 text-white shadow-[var(--shadow-glow)]'
+                    : chipIdle
+                }`}
+                title={ownershipFilter === 'unowned' ? '显示全部宠物' : '只显示未拥有的宠物'}
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                未拥有
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 操作：批量 / 导入导出 / 禁赛 */}
+        <div className={`${groupRow} border-t border-[var(--color-border)]/70 pt-2`}>
+          <span className={groupLabel} aria-hidden="true">
+            <ListChecks className="h-3 w-3" />
+            操作
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             <button
               type="button"
-              onClick={() => onSearchQueryChange('')}
-              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--color-muted)] text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-accent)]/20 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
-              title="清空搜索"
-              aria-label="清空搜索"
+              onClick={onToggleBatchMode}
+              aria-pressed={isBatchMode}
+              className={`${chipBase} ${
+                isBatchMode
+                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)]'
+                  : chipIdle
+              }`}
+              title="批量选择宠物"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <ListChecks className="h-3 w-3" aria-hidden="true" />
+              批量
             </button>
-          )}
-        </div>
-
-        {/* 魔力值筛选 */}
-        <fieldset className="space-y-2">
-          <legend className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-            <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-            魔力筛选
-          </legend>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {MAGIC_FILTERS.map((filter) => {
-              const active = magicFilter === filter.value;
-              return (
-                <button
-                  key={filter.value}
-                  type="button"
-                  onClick={() => onMagicFilterChange(filter.value)}
-                  aria-pressed={active}
-                  className={`${chipBase} ${
-                    active
-                      ? `${filter.color.light} ${filter.badge.light} shadow-[var(--shadow-glow)]`
-                      : chipIdle
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              );
-            })}
+            <button type="button" onClick={onOpenImportExport} className={`${chipBase} ${chipIdle}`} title="导入/导出宠物列表">
+              <Download className="h-3 w-3" aria-hidden="true" />
+              导入/导出
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBannedPanel}
+              className={`${chipBase} bg-red-500/10 text-red-500 hover:bg-red-500/20`}
+              title="查看/管理禁赛名单"
+            >
+              <Ban className="h-3 w-3" aria-hidden="true" />
+              禁赛 {allBannedPets.length}
+            </button>
           </div>
-        </fieldset>
-
-        {/* 拥有状态 / 批量 / 导入导出 / 禁赛 */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onToggleOwnershipFilter('owned')}
-            aria-pressed={ownershipFilter === 'owned'}
-            className={`${chipBase} ${
-              ownershipFilter === 'owned'
-                ? 'bg-green-500 text-white shadow-[var(--shadow-glow)]'
-                : chipIdle
-            }`}
-            title={ownershipFilter === 'owned' ? '显示全部宠物' : '只显示已拥有的宠物'}
-          >
-            <Check className="h-3 w-3" aria-hidden="true" />
-            {ownershipFilter === 'owned' ? '已拥有' : '已拥有'}
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleOwnershipFilter('unowned')}
-            aria-pressed={ownershipFilter === 'unowned'}
-            className={`${chipBase} ${
-              ownershipFilter === 'unowned'
-                ? 'bg-red-500 text-white shadow-[var(--shadow-glow)]'
-                : chipIdle
-            }`}
-            title={ownershipFilter === 'unowned' ? '显示全部宠物' : '只显示未拥有的宠物'}
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-            未拥有
-          </button>
-          <button
-            type="button"
-            onClick={onToggleBatchMode}
-            aria-pressed={isBatchMode}
-            className={`${chipBase} ${
-              isBatchMode
-                ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)]'
-                : chipIdle
-            }`}
-            title="批量选择宠物"
-          >
-            <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-            批量
-          </button>
-          <button
-            type="button"
-            onClick={onOpenImportExport}
-            className={`${chipBase} ${chipIdle}`}
-            title="导入/导出宠物列表"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            导入/导出
-          </button>
-          <button
-            type="button"
-            onClick={onOpenBannedPanel}
-            className={`${chipBase} bg-red-500/10 text-red-500 hover:bg-red-500/20`}
-            title="查看/管理禁赛名单"
-          >
-            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-            禁赛 {allBannedPets.length}
-          </button>
         </div>
 
-        {/* 种族值排序 */}
-        <div className="relative flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+        {/* 排序 */}
+        <div className={`${groupRow} relative border-t border-[var(--color-border)]/70 pt-2`}>
+          <span className={groupLabel} aria-hidden="true">
+            <SortIcon className="h-3 w-3" />
             排序
           </span>
           <button
@@ -301,10 +329,10 @@ export default function DatabaseSidebar({
             onClick={() => setSortMenuOpen((open) => !open)}
             aria-haspopup="listbox"
             aria-expanded={sortMenuOpen}
-            className={`${chipBase} relative z-30 ${statSort ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]' : chipIdle}`}
+            className={`${chipBase} relative z-30 min-w-0 max-w-full ${statSort ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]' : chipIdle}`}
             title="按种族值排序"
           >
-            <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowDownUp className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
             {statSort ? (
               <span className="inline-flex items-center gap-1 tabular-nums">
                 {statSortLabels[statSort.key]}
@@ -317,7 +345,7 @@ export default function DatabaseSidebar({
             ) : (
               '默认排序'
             )}
-            <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+            <ChevronDown className="h-3 w-3 flex-shrink-0 opacity-60" aria-hidden="true" />
           </button>
 
           {sortMenuOpen && (
@@ -395,17 +423,18 @@ export default function DatabaseSidebar({
           </div>
         ) : statSort && sortedPets ? (
           <div className="space-y-2">
-            <div className="sticky top-0 z-10 flex items-center gap-2 rounded-lg bg-[var(--color-card)]/95 px-2 py-1.5 backdrop-blur-sm">
-              <span className="text-[11px] text-[var(--color-muted-foreground)]">
-                按 {statSortLabels[statSort.key]} {statSort.direction === 'desc' ? '降序' : '升序'} ·{' '}
-                {sortedPets.length} 只
+            <div className="sticky top-0 z-10 flex items-center gap-2 rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-card)]/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+              <SortIcon className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+              <span className="truncate text-[11px] font-medium text-[var(--color-foreground)]">
+                按 {statSortLabels[statSort.key]} {statSort.direction === 'desc' ? '降序' : '升序'}
+                <span className="ml-1 font-normal tabular-nums text-[var(--color-muted-foreground)]">· {sortedPets.length} 只</span>
               </span>
               <button
                 type="button"
                 onClick={() => onStatSortChange(null)}
                 title="清除排序"
                 aria-label="清除排序"
-                className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                className="ml-auto inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

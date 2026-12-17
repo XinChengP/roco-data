@@ -91,36 +91,42 @@ export default function RocoPetSimulatorPage() {
           size="lg"
           className="mb-5 sm:mb-6"
           actions={
-            <>
-              <button
-                type="button"
-                onClick={() => setShowTypeChart(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/80 px-3 text-xs font-medium text-[var(--color-muted-foreground)] shadow-sm backdrop-blur transition-all duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] active:scale-95"
-                title="查看属性相克表"
-              >
-                <Grid3X3 className="h-4 w-4" aria-hidden="true" />
-                <span>属性相克</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowNatureChart(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/80 px-3 text-xs font-medium text-[var(--color-muted-foreground)] shadow-sm backdrop-blur transition-all duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] active:scale-95"
-                title="查看性格表"
-              >
-                <Scale className="h-4 w-4" aria-hidden="true" />
-                <span>性格表</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowInstructions(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/80 px-3 text-xs font-medium text-[var(--color-muted-foreground)] shadow-sm backdrop-blur transition-all duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] active:scale-95"
-                title="查看使用说明"
-              >
-                <CircleHelp className="h-4 w-4" aria-hidden="true" />
-                <span>使用说明</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* 参考 / 帮助类操作合并为一组，共用同一容器与细分隔线 */}
+              <div className="inline-flex h-9 items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/80 p-0.5 shadow-sm backdrop-blur">
+                <button
+                  type="button"
+                  onClick={() => setShowTypeChart(true)}
+                  className="inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--color-muted-foreground)] transition-all duration-200 hover:bg-[var(--color-primary)]/10 hover:text-[var(--color-primary)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50"
+                  title="查看属性相克表"
+                >
+                  <Grid3X3 className="h-4 w-4" aria-hidden="true" />
+                  <span>属性相克</span>
+                </button>
+                <span className="mx-0.5 h-4 w-px flex-shrink-0 bg-[var(--color-border)]" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setShowNatureChart(true)}
+                  className="inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--color-muted-foreground)] transition-all duration-200 hover:bg-[var(--color-primary)]/10 hover:text-[var(--color-primary)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50"
+                  title="查看性格表"
+                >
+                  <Scale className="h-4 w-4" aria-hidden="true" />
+                  <span>性格表</span>
+                </button>
+                <span className="mx-0.5 h-4 w-px flex-shrink-0 bg-[var(--color-border)]" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setShowInstructions(true)}
+                  className="inline-flex h-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--color-muted-foreground)] transition-all duration-200 hover:bg-[var(--color-primary)]/10 hover:text-[var(--color-primary)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50"
+                  title="查看使用说明"
+                >
+                  <CircleHelp className="h-4 w-4" aria-hidden="true" />
+                  <span>使用说明</span>
+                </button>
+              </div>
+              {/* 主题切换是工具类操作，保持独立 */}
               <ThemeToggle />
-            </>
+            </div>
           }
         />
 

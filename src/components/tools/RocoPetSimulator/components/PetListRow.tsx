@@ -103,12 +103,18 @@ export default function PetListRow({
         }
       }}
       onContextMenu={(e) => onContextMenu(e, pet.id, 'list')}
-      className={`group flex items-center gap-2.5 rounded-xl border px-2 py-2 transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+      className={`group relative flex items-center gap-2 rounded-xl border px-1.5 py-1.5 transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
         highlighted
           ? 'border-[var(--color-primary)]/60 bg-[var(--color-primary)]/10 shadow-[var(--shadow-glow)]'
           : 'border-transparent hover:border-[var(--color-border)] hover:bg-[var(--color-muted)]'
       }`}
     >
+      {highlighted && (
+        <span
+          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-[var(--color-primary)]"
+          aria-hidden="true"
+        />
+      )}
       {/* 批量选择复选框 */}
       {isBatchMode && (
         <span
@@ -226,7 +232,7 @@ export default function PetListRow({
             ) : null;
           })}
           {statBadge && (
-            <span className="flex-shrink-0 rounded bg-[var(--color-muted)] px-1 text-[10px] tabular-nums text-[var(--color-muted-foreground)]">
+            <span className="ml-auto flex-shrink-0 rounded-md bg-[var(--color-muted)] px-1.5 py-px text-[10px] font-medium tabular-nums text-[var(--color-muted-foreground)] ring-1 ring-inset ring-[var(--color-border)]/60">
               {statBadge.label} {statBadge.value}
             </span>
           )}
