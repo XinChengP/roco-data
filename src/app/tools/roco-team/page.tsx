@@ -3,11 +3,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useTheme } from 'next-themes';
-import { CircleHelp, MousePointerClick, Search, ShieldBan, Sparkles, Swords, Users } from 'lucide-react';
+import { CircleHelp, Grid3X3, MousePointerClick, Scale, Search, ShieldBan, Sparkles, Swords, Users } from 'lucide-react';
 import BackgroundLayer from '@/components/BackgroundLayer';
 import PageHeader from '@/components/ui/PageHeader';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import Modal from '@/components/ui/Modal';
+import { NatureChartView, TypeChartView } from '@/components/ui/ReferenceCharts';
 import RocoPetSimulator from '@/components/tools/RocoPetSimulator';
 import { useBackgroundStyle } from '@/hooks/useBackgroundStyle';
 import { trackToolView } from '@/components/Analytics';
@@ -49,6 +50,8 @@ export default function RocoPetSimulatorPage() {
   const { resolvedTheme } = useTheme();
   const { containerStyle } = useBackgroundStyle('tools');
   const [showInstructions, setShowInstructions] = useState(false);
+  const [showTypeChart, setShowTypeChart] = useState(false);
+  const [showNatureChart, setShowNatureChart] = useState(false);
 
   // 检查是否首次访问，显示使用说明弹窗
   useEffect(() => {
@@ -89,6 +92,24 @@ export default function RocoPetSimulatorPage() {
           className="mb-5 sm:mb-6"
           actions={
             <>
+              <button
+                type="button"
+                onClick={() => setShowTypeChart(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/80 px-3 text-xs font-medium text-[var(--color-muted-foreground)] shadow-sm backdrop-blur transition-all duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] active:scale-95"
+                title="查看属性相克表"
+              >
+                <Grid3X3 className="h-4 w-4" aria-hidden="true" />
+                <span>属性相克</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNatureChart(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/80 px-3 text-xs font-medium text-[var(--color-muted-foreground)] shadow-sm backdrop-blur transition-all duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] active:scale-95"
+                title="查看性格表"
+              >
+                <Scale className="h-4 w-4" aria-hidden="true" />
+                <span>性格表</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowInstructions(true)}
@@ -159,6 +180,31 @@ export default function RocoPetSimulatorPage() {
               );
             })}
           </ul>
+        </Modal>
+
+        {/* 属性相克表弹窗 */}
+        <Modal
+          open={showTypeChart}
+          onClose={() => setShowTypeChart(false)}
+          title="属性相克表"
+          description="洛克王国 21 种属性之间的克制关系"
+          icon={<Grid3X3 className="h-5 w-5" aria-hidden="true" />}
+          size="3xl"
+          bodyClassName="!px-3 sm:!px-6"
+        >
+          <TypeChartView />
+        </Modal>
+
+        {/* 性格表弹窗 */}
+        <Modal
+          open={showNatureChart}
+          onClose={() => setShowNatureChart(false)}
+          title="性格表"
+          description="25 种性格对能力值的影响"
+          icon={<Scale className="h-5 w-5" aria-hidden="true" />}
+          size="xl"
+        >
+          <NatureChartView />
         </Modal>
       </div>
     </main>
