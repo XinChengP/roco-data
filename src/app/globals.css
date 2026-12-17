@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  --color-background: #f2f6fb;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-muted: #eef2f7;
+  --color-muted-foreground: #5b6b82;
+  --color-border: #dbe3ee;
+
+  /* 品牌主色：亮色模式下加深以保证文字/白字对比度，暗色模式恢复天依蓝 */
+  --color-primary: #0284c7;
+  --color-primary-soft: #e0f2fe;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #0ea5e9;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 34px -18px rgba(15, 23, 42, 0.18);
+  --shadow-pop: 0 28px 70px -22px rgba(15, 23, 42, 0.4);
+  --shadow-glow: 0 8px 22px -10px rgba(2, 132, 199, 0.5);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-background: #070c16;
+  --color-foreground: #e8eef8;
+  --color-card: #0f172a;
+  --color-muted: #1a2740;
+  --color-muted-foreground: #93a5c1;
+  --color-border: #22324f;
+
+  --color-primary: #5cc8ff;
+  --color-primary-soft: rgba(92, 200, 255, 0.12);
+  --color-primary-foreground: #04243a;
+  --color-accent: #7dd3fc;
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 40px -20px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 34px 90px -24px rgba(0, 0, 0, 0.82);
+  --shadow-glow: 0 10px 28px -12px rgba(92, 200, 255, 0.45);
+}
+
+html {
+  background-color: var(--color-background);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  color: var(--color-foreground);
+  background-color: var(--color-background);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 26%, transparent);
+  color: var(--color-foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+button,
+[role="button"],
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+[role="button"] {
+  cursor: pointer;
+}
+
+/* 细滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-muted-foreground) 38%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-muted-foreground) 38%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-muted-foreground) 60%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 动效 */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-rise {
+  animation: rise-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise,
+  .animate-pulse-soft {
+    animation: none;
+  }
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

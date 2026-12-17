@@ -1,0 +1,755 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import {
+  BadgeCheck,
+  BadgeX,
+  BookOpen,
+  Check,
+  ExternalLink,
+  ImageOff,
+  IdCard,
+  Info,
+  MoreHorizontal,
+  Palette,
+  Plus,
+  ShieldBan,
+  ShieldOff,
+  Sparkles,
+  Swords,
+  ZoomIn,
+} from 'lucide-react';
+import Modal from '@/components/ui/Modal';
+import { getPetById, skinPets, getPetTalents, talentData, type Pet } from '@/data/rocoPets';
+import { getPetAnalysisText, getPetAnalysisUrl, getPetForumLink } from '@/data/rocoForumData';
+import { getPetStats, getPetStatsTotal } from '@/data/rocoPetStats';
+import { parsePetAnalysis, type ParsedAnalysis, type ParsedSkill } from '../analysis';
+import { getPetAttributes } from '@/data/rocoPetAttributes';
+import { getPetIconUrl, getTalentIconUrl, getAttributeIconUrl, getSkillAttribute } from '../petAssets';
+import type { ContextMenuContext, MagicColorSet, PetDetailTab } from '../types';
+
+interface PetDetailPanelProps {
+  pet: Pet | null;
+  isDark: boolean;
+  magicColor?: MagicColorSet;
+  tab: PetDetailTab;
+  onTabChange: (tab: PetDetailTab) => void;
+  isOwned: boolean;
+  inLineup: boolean;
+  isBanned: boolean;
+  isOfficialBanned: boolean;
+  selectedSkinIndex?: number;
+  selectedTalentId?: number;
+  onAddToLineup: (petId: number) => void;
+  onRemoveFromLineup: (petId: number) => void;
+  onToggleBan: (petId: number) => void;
+  onToggleOwnership: (petId: number) => void;
+  onOpenSkin: (petId: number) => void;
+  onOpenTalent: (petId: number) => void;
+  onContextMenu: (e: React.MouseEvent, petId: number, context: ContextMenuContext) => void;
+}
+
+/** 解析文本的段落排版：按正文统一排版（不做标题文本推断）。 */
+function AnalysisBlocks({ blocks }: { blocks: string[] }) {
+  return (
+    <div className="space-y-2.5">
+      {blocks.map((block, index) => (
+        <p key={index} className="whitespace-pre-wrap break-words text-[15px] leading-8 text-[var(--color-foreground)]">
+          {block}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** 属性图标：使用本地图标资源，标题显示属性名 */
+function AttributeIcon({ attribute, className }: { attribute: string; className?: string }) {
+  const url = getAttributeIconUrl(attribute);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`${attribute}属性`}
+      title={`${attribute}属性`}
+      loading="lazy"
+      decoding="async"
+      className={className}
+    />
+  );
+}
+
+/** 单个技能卡片：标题行 + 类型/威力/PP/先手值标签 + 效果段落 */
+function SkillCard({ skill, index }: { skill: ParsedSkill; index: number }) {
+  const attribute = getSkillAttribute(skill.category);
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/70 shadow-[var(--shadow-card)]">
+      <header className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-muted)]/50 px-4 py-3 sm:px-5">
+        <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary)]/10 text-[11px] font-bold tabular-nums text-[var(--color-primary)]">
+          {String(index).padStart(2, '0')}
+        </span>
+        <h4 className="text-base font-bold text-[var(--color-foreground)]">{skill.name}</h4>
+        {skill.note && (
+          <span className="text-xs text-[var(--color-muted-foreground)]">{skill.note}</span>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)]">
+            {attribute && <AttributeIcon attribute={attribute} className="-my-0.5 h-4 w-4 object-contain" />}
+            {skill.category}
+          </span>
+          {skill.power && (
+            <span className="rounded-full border border-orange-500/20 bg-orange-500/10 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">
+              威力 {skill.power}
+            </span>
+          )}
+          <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+            PP {skill.pp}
+          </span>
+          <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-0.5 text-[11px] text-[var(--color-muted-foreground)]">
+            先手 {skill.priority}
+          </span>
+        </div>
+      </header>
+      {/* 命中判定放到技能卡片最上方 */}
+      {skill.accuracy && (
+        <div
+          className={`flex items-start gap-2 border-b border-[var(--color-border)] px-4 py-2.5 text-sm leading-6 sm:px-5 ${
+            skill.accuracy.includes('非必中')
+              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+          }`}
+        >
+          <span className="mt-0.5 flex-shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] font-bold dark:bg-white/10">
+            命中
+          </span>
+          <Info className="mt-1 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+          <span className="whitespace-pre-wrap break-words font-medium">{skill.accuracy}</span>
+        </div>
+      )}
+      <div className="px-4 py-4 sm:px-5">
+        <AnalysisBlocks blocks={skill.blocks} />
+      </div>
+    </section>
+  );
+}
+
+/** 血脉标题格式化：血脉：彻甲 -> 血脉 · 彻甲 */
+function formatTalentTitle(title: string): string {
+  if (title.startsWith('血脉：') || title.startsWith('血脉:')) {
+    return `血脉 · ${title.slice(3).trim()}`;
+  }
+  return title;
+}
+
+/** 血脉标题 -> 本地 talentData 中的 id（兼容标题带注音括号） */
+function resolveTalentId(title: string): number | undefined {
+  if (title.startsWith('双血脉共有效果')) return undefined;
+  const name = title.replace(/^血脉[：:]/, '').replace(/[（(].*$/, '').trim();
+  return talentData.find(t => t.name === name)?.id;
+}
+
+/** 优先使用本地已有的血脉图标资源，加载失败再回退官方 CDN */
+function TalentIcon({ talentId, className }: { talentId: number; className: string }) {
+  const localUrl = `/roco-icons/talents/${talentId}.png`;
+  const networkUrl = getTalentIconUrl(talentId);
+  return (
+    <img
+      src={localUrl}
+      alt="血脉图标"
+      loading="lazy"
+      decoding="async"
+      onError={(e) => {
+        const img = e.currentTarget;
+        if (!img.dataset.fallback) {
+          img.dataset.fallback = '1';
+          img.src = networkUrl;
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
+/** 单条血脉卡片（含“双血脉共有效果”共有段落） */
+function TalentCard({
+  title,
+  shared,
+  blocks,
+  talentId,
+  sharedIcons,
+}: {
+  title: string;
+  shared: boolean;
+  blocks: string[];
+  talentId?: number;
+  sharedIcons?: number[];
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-purple-400/30 bg-purple-500/[0.04] shadow-[var(--shadow-card)]">
+      <header className="flex flex-wrap items-center gap-2.5 border-b border-purple-400/20 bg-purple-500/10 px-4 py-2.5 sm:px-5">
+        {talentId !== undefined ? (
+          <TalentIcon talentId={talentId} className="h-7 w-7 flex-shrink-0 rounded-lg object-cover" />
+        ) : sharedIcons && sharedIcons.length > 0 ? (
+          <div className="-space-x-1.5 flex flex-shrink-0">
+            {sharedIcons.slice(0, 3).map(id => (
+              <TalentIcon
+                key={id}
+                talentId={id}
+                className="h-6 w-6 rounded-full bg-[var(--color-card)] object-cover ring-2 ring-[var(--color-card)]"
+              />
+            ))}
+          </div>
+        ) : null}
+        <h4 className="text-[15px] font-bold text-purple-600 dark:text-purple-400">
+          {formatTalentTitle(title)}
+        </h4>
+        {shared && (
+          <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[11px] font-medium text-purple-600 dark:text-purple-400">
+            共有
+          </span>
+        )}
+      </header>
+      <div className="px-4 py-4 sm:px-5">
+        <AnalysisBlocks blocks={blocks} />
+      </div>
+    </div>
+  );
+}
+
+/** 解析内容头部：来源说明 + 论坛原帖链接 */
+function AnalysisMeta({ label, analysisUrl }: { label: string; analysisUrl?: string }) {
+  return (
+    <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)]/60 bg-[var(--color-muted)]/30 px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
+      <span className="inline-flex items-center gap-1.5">
+        <Info className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
+        {label}（来自洛克王国官方论坛）
+      </span>
+      {analysisUrl && (
+        <a
+          href={analysisUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex flex-shrink-0 items-center gap-1 font-medium text-[var(--color-primary)] transition-colors hover:brightness-105 hover:underline"
+        >
+          查看论坛原帖
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** 血脉解析视图：仅展示该宠物拆出的各条血脉 */
+function TalentAnalysisView({
+  parsed,
+  analysisUrl,
+}: {
+  parsed: ParsedAnalysis;
+  analysisUrl?: string;
+}) {
+  const talentCount = parsed.talents.filter(t => !t.shared).length || parsed.talents.length;
+  const talentIcons = parsed.talents
+    .map(t => (t.shared ? undefined : resolveTalentId(t.title)))
+    .filter((id): id is number => typeof id === 'number');
+
+  return (
+    <div className="space-y-4">
+      <AnalysisMeta
+        label={`血脉解析${parsed.talents.length > 0 ? ` · 共 ${talentCount} 条血脉` : ''}`}
+        analysisUrl={analysisUrl}
+      />
+      {parsed.talents.length > 0 ? (
+        <div className="mx-auto max-w-4xl space-y-3">
+          {parsed.talents.map((talent, index) => (
+            <TalentCard
+              key={`${talent.title}-${index}`}
+              title={talent.title}
+              shared={talent.shared}
+              blocks={talent.blocks}
+              talentId={talent.shared ? undefined : resolveTalentId(talent.title)}
+              sharedIcons={talent.shared ? talentIcons : undefined}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-[var(--color-muted-foreground)]">
+          <Sparkles className="h-8 w-8 opacity-50" aria-hidden="true" />
+          <span>暂无该宠物的血脉解析</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 技能解析视图：被动特性 + 每个技能独立卡片 */
+function SkillAnalysisView({
+  parsed,
+  analysisUrl,
+}: {
+  parsed: ParsedAnalysis;
+  analysisUrl?: string;
+}) {
+  return (
+    <div className="space-y-5">
+      <AnalysisMeta
+        label={`技能解析${parsed.skills.length > 0 ? ` · 共 ${parsed.skills.length} 个技能` : ''}`}
+        analysisUrl={analysisUrl}
+      />
+
+      {/* 被动特性 / 其他被动效果 */}
+      {parsed.intro.length > 0 && (
+        <section className="mx-auto max-w-4xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <h3 className="mb-3 inline-flex items-center gap-2 text-base font-bold text-[var(--color-primary)]">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            被动特性
+          </h3>
+          <AnalysisBlocks blocks={parsed.intro} />
+        </section>
+      )}
+
+      {/* 技能解析（每个技能独立成卡） */}
+      {parsed.skills.length > 0 ? (
+        <section className="mx-auto max-w-4xl space-y-3">
+          <h3 className="inline-flex items-center gap-2 text-base font-bold text-[var(--color-primary)]">
+            <Swords className="h-4 w-4" aria-hidden="true" />
+            技能解析
+            <span className="ml-1 text-xs font-normal text-[var(--color-muted-foreground)]">
+              共 {parsed.skills.length} 个技能
+            </span>
+          </h3>
+          <div className="space-y-4">
+            {parsed.skills.map((skill, index) => (
+              <SkillCard key={`${skill.name}-${index}`} skill={skill} index={index + 1} />
+            ))}
+          </div>
+        </section>
+      ) : (
+        <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-[var(--color-muted-foreground)]">
+          <BookOpen className="h-8 w-8 opacity-50" aria-hidden="true" />
+          <span>暂无该宠物的技能解析</span>
+        </div>
+      )}
+
+      {/* 尾部信息（上线时间等） */}
+      {parsed.footer.length > 0 && (
+        <div className="mx-auto max-w-4xl space-y-1 text-right text-xs text-[var(--color-muted-foreground)]">
+          {parsed.footer.map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 种族值：按资料卡的朴素两行表格样式展示（精力/物攻/物防/魔攻/魔防/速度） */
+function PetStatsInline({ petId }: { petId: number }) {
+  const stats = getPetStats(petId);
+  const total = getPetStatsTotal(petId);
+  if (!stats) return null;
+
+  const items: Array<{ label: string; value: number }> = [
+    { label: '精力', value: stats.hp },
+    { label: '物攻', value: stats.atk },
+    { label: '物防', value: stats.def },
+    { label: '魔攻', value: stats.spAtk },
+    { label: '魔防', value: stats.spDef },
+    { label: '速度', value: stats.speed },
+  ];
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span className="shrink-0 text-xs font-medium text-[var(--color-muted-foreground)]">种族值</span>
+      <div className="grid min-w-[260px] flex-1 grid-cols-6 gap-px overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-border)] text-center text-xs">
+        {items.map(item => (
+          <div key={item.label} className="bg-[var(--color-muted)]/70 px-1 py-1 font-medium text-[var(--color-foreground)]">
+            {item.label}
+          </div>
+        ))}
+        {items.map(item => (
+          <div key={`${item.label}-value`} className="bg-[var(--color-card)] px-1 py-1 font-semibold tabular-nums text-[var(--color-foreground)]">
+            {item.value}
+          </div>
+        ))}
+      </div>
+      {total !== undefined && (
+        <span className="shrink-0 text-xs text-[var(--color-muted-foreground)]">
+          总和 <span className="font-semibold tabular-nums text-[var(--color-foreground)]">{total}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export default function PetDetailPanel({
+  pet,
+  isDark,
+  magicColor,
+  tab,
+  onTabChange,
+  isOwned,
+  inLineup,
+  isBanned,
+  isOfficialBanned,
+  selectedSkinIndex,
+  selectedTalentId,
+  onAddToLineup,
+  onRemoveFromLineup,
+  onToggleBan,
+  onToggleOwnership,
+  onOpenSkin,
+  onOpenTalent,
+  onContextMenu,
+}: PetDetailPanelProps) {
+  const [zoomed, setZoomed] = useState(false);
+
+  // 切换宠物时关闭放大查看
+  useEffect(() => {
+    setZoomed(false);
+  }, [pet?.id]);
+
+  if (!pet || !magicColor) {
+    return (
+      <div className="flex min-h-[60vh] flex-1 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/85 p-8 text-center shadow-[var(--shadow-card)] backdrop-blur-xl">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+          <IdCard className="h-7 w-7" aria-hidden="true" />
+        </div>
+        <p className="text-lg font-semibold text-[var(--color-foreground)]">选择一只宠物</p>
+        <p className="text-sm text-[var(--color-muted-foreground)]">从左侧列表点击宠物即可查看资料卡与技能解析</p>
+      </div>
+    );
+  }
+
+  const imageId = pet.imageId || pet.id;
+  const localIcon = `/roco-icons/pets/${imageId}.png`;
+  const link = getPetForumLink(pet.id);
+  const cardUrl = link?.card;
+  const cardSource = link?.cardSource;
+  const hasCard = !!(cardUrl || cardSource);
+  const analysisText = getPetAnalysisText(pet.id);
+  const analysisUrl = getPetAnalysisUrl(pet.id);
+  const parsedAnalysis = analysisText ? parsePetAnalysis(analysisText, pet.name, link?.sectionNames) : undefined;
+  const hasTalentTab = !!parsedAnalysis && parsedAnalysis.talents.length > 0;
+  // 无血脉解析时自动隐藏该栏；若当前停留在已隐藏的血脉栏，则回退到资料卡
+  const hiddenTab = tab === 'talent' && !hasTalentTab;
+  const activeTab: PetDetailTab = hiddenTab ? 'card' : tab;
+  const detailTabs: Array<{ key: PetDetailTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    ...(hasTalentTab ? [{ key: 'talent' as PetDetailTab, label: '血脉解析', icon: Sparkles }] : []),
+    { key: 'analysis', label: '技能解析', icon: Swords },
+    { key: 'card', label: '资料卡', icon: IdCard },
+  ];
+
+  const hasSkins = skinPets[pet.id] && skinPets[pet.id].length > 1;
+  const petTalents = getPetTalents(pet.id);
+  const hasTalents = petTalents.length > 0;
+  const petAttributeList = getPetAttributes(pet.id);
+  const selectedSkinName = hasSkins ? skinPets[pet.id][selectedSkinIndex ?? 0] : undefined;
+  const selectedTalentName = selectedTalentId && selectedTalentId !== 0
+    ? talentData.find(t => t.id === selectedTalentId)?.name
+    : undefined;
+
+  /** 资料卡图片回退：本地图失败时切到官方论坛原图 */
+  const handleCardImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (cardSource && img.src !== cardSource) img.src = cardSource;
+  };
+
+  return (
+    <div className="flex flex-1 min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/85 shadow-[var(--shadow-card)] backdrop-blur-xl">
+      {/* 宠物头部信息 */}
+      <div
+        className="relative overflow-hidden border-b border-[var(--color-border)] px-4 py-5 sm:px-6 sm:py-6"
+        style={{
+          background: `linear-gradient(135deg, color-mix(in srgb, ${magicColor.color} 14%, transparent), transparent 70%)`,
+        }}
+      >
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start">
+          {/* 大头像 */}
+          <div className="relative flex-shrink-0">
+            <img
+              src={getPetIconUrl(imageId)}
+              alt={pet.name}
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.src !== localIcon) img.src = localIcon;
+              }}
+              className="h-24 w-24 rounded-2xl border-2 border-[var(--color-border)] object-cover shadow-[var(--shadow-card)] ring-4 ring-[var(--color-card)]/70"
+            />
+            <span className={`absolute -right-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-card)] text-xs font-bold shadow-lg ${magicColor.bg} ${magicColor.badge}`}>
+              {pet.magic}
+            </span>
+          </div>
+
+          {/* 名称与状态标签 */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-2xl font-extrabold tracking-tight text-[var(--color-foreground)] sm:text-[28px]">
+                {pet.name}
+              </h2>
+              {isOwned && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-green-500/20 bg-green-500/10 px-2 py-0.5 text-xs font-semibold text-green-700 dark:text-green-400">
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  已拥有
+                </span>
+              )}
+              {inLineup && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-primary)]/25 bg-[var(--color-primary)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
+                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  已在阵容
+                </span>
+              )}
+              {isBanned && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
+                  <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isOfficialBanned ? '官方每周禁赛' : '已禁赛'}
+                </span>
+              )}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-muted-foreground)]">
+              <span className="inline-flex items-center rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+                编号 #{pet.id}
+              </span>
+              <span className="inline-flex items-center rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+                魔力值 {pet.magic}
+              </span>
+              {petAttributeList.length > 0 && (
+                <span className="inline-flex flex-wrap items-center gap-1">
+                  {petAttributeList.map(attr => (
+                    <span
+                      key={attr}
+                      className="inline-flex items-center gap-0.5 rounded-full bg-[var(--color-muted)]/70 py-1 pl-0.5 pr-2 font-medium text-[var(--color-foreground)]"
+                    >
+                      <AttributeIcon attribute={attr} className="h-4 w-4 object-contain" />
+                      {attr}
+                    </span>
+                  ))}
+                </span>
+              )}
+              {hasSkins && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+                  <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                  外观 {skinPets[pet.id].length} 种
+                </span>
+              )}
+              {hasTalents && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-muted)]/70 px-2 py-1 font-medium">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  可选血脉 {petTalents.length} 种
+                </span>
+              )}
+            </div>
+
+            <PetStatsInline petId={pet.id} />
+
+            {/* 操作按钮 */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {inLineup ? (
+                <button
+                  type="button"
+                  onClick={() => onRemoveFromLineup(pet.id)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-green-500/20 bg-green-500/10 px-3.5 text-xs font-semibold text-green-700 transition-all duration-150 hover:bg-green-500/15 active:scale-[0.98] dark:text-green-400"
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  移出阵容
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onAddToLineup(pet.id)}
+                  disabled={isBanned}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)] transition-all duration-150 hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+                  title={isBanned ? '禁赛宠物无法加入阵容' : '加入阵容'}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  加入阵容
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onToggleBan(pet.id)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
+                  isBanned
+                    ? 'border-green-500/20 bg-green-500/10 text-green-700 hover:bg-green-500/15 dark:text-green-400'
+                    : 'border-red-500/20 bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400'
+                }`}
+              >
+                {isBanned ? <ShieldOff className="h-4 w-4" aria-hidden="true" /> : <ShieldBan className="h-4 w-4" aria-hidden="true" />}
+                {isBanned ? '移出禁赛' : '加入禁赛'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleOwnership(pet.id)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-muted)] px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15 active:scale-[0.98]"
+              >
+                {isOwned ? <BadgeX className="h-4 w-4" aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" aria-hidden="true" />}
+                {isOwned ? '标记为未拥有' : '标记为已拥有'}
+              </button>
+              {hasSkins && (
+                <button
+                  type="button"
+                  onClick={() => onOpenSkin(pet.id)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 text-xs font-semibold text-amber-600 transition-all duration-150 hover:bg-amber-500/15 active:scale-[0.98] dark:text-amber-400"
+                >
+                  <Palette className="h-4 w-4" aria-hidden="true" />
+                  外观：{selectedSkinName || skinPets[pet.id][0]}
+                </button>
+              )}
+              {hasTalents && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTalent(pet.id)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-purple-500/20 bg-purple-500/10 px-3 text-xs font-semibold text-purple-600 transition-all duration-150 hover:bg-purple-500/15 active:scale-[0.98] dark:text-purple-400"
+                >
+                  {selectedTalentId && selectedTalentId !== 0 && (
+                    <TalentIcon talentId={selectedTalentId} className="h-4 w-4 rounded-full object-cover" />
+                  )}
+                  <span>血脉：{selectedTalentName || '未选择'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={(e) => onContextMenu(e, pet.id, 'list')}
+                aria-label="更多操作"
+                title="更多操作"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-muted)] text-[var(--color-muted-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15 hover:text-[var(--color-foreground)] active:scale-[0.98]"
+              >
+                <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 选项卡：分段控件 */}
+      <div
+        role="tablist"
+        aria-label="宠物详情栏目"
+        className="flex flex-shrink-0 gap-1 overflow-x-auto border-b border-[var(--color-border)] px-4 py-3 sm:px-6"
+      >
+        <div className="flex w-full min-w-max gap-1 rounded-xl bg-[var(--color-muted)]/60 p-1">
+          {detailTabs.map(item => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onTabChange(item.key)}
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 ${
+                  isActive
+                    ? 'bg-[var(--color-card)] text-[var(--color-primary)] shadow-sm'
+                    : 'text-[var(--color-muted-foreground)] hover:bg-[var(--color-card)]/60 hover:text-[var(--color-foreground)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 内容区 */}
+      <div className="min-h-[40vh] flex-1 overflow-y-auto p-4 sm:p-6">
+        {activeTab === 'card' && (
+          hasCard ? (
+            <div className="mx-auto max-w-4xl space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted-foreground)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <IdCard className="h-3.5 w-3.5 text-[var(--color-primary)]" aria-hidden="true" />
+                  宠物资料卡（图片来自洛克王国官方论坛）
+                </span>
+                {cardSource && (
+                  <a
+                    href={cardSource}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-[var(--color-primary)] transition-colors hover:brightness-105 hover:underline"
+                  >
+                    查看原图
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setZoomed(true)}
+                aria-label={`放大查看${pet.name}资料卡`}
+                className="group relative block w-full overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-muted)]/40 shadow-[var(--shadow-card)] transition-all duration-200 hover:shadow-[var(--shadow-pop)]"
+              >
+                <img
+                  src={cardUrl || cardSource || ''}
+                  alt={`${pet.name} 资料卡`}
+                  loading="lazy"
+                  decoding="async"
+                  onError={handleCardImageError}
+                  className="mx-auto block h-auto w-full max-w-[720px]"
+                />
+                <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-950/60 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg backdrop-blur-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  点击放大
+                </span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-[var(--color-muted-foreground)]">
+              <ImageOff className="h-8 w-8 opacity-50" aria-hidden="true" />
+              <span>暂无该宠物的资料卡</span>
+            </div>
+          )
+        )}
+
+        {activeTab === 'talent' && hasTalentTab && parsedAnalysis && (
+          <TalentAnalysisView parsed={parsedAnalysis} analysisUrl={analysisUrl} />
+        )}
+
+        {activeTab === 'analysis' && (
+          parsedAnalysis ? (
+            <SkillAnalysisView parsed={parsedAnalysis} analysisUrl={analysisUrl} />
+          ) : (
+            <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-[var(--color-muted-foreground)]">
+              <BookOpen className="h-8 w-8 opacity-50" aria-hidden="true" />
+              <span>暂无该宠物的技能解析</span>
+            </div>
+          )
+        )}
+      </div>
+
+      {/* 资料卡放大查看：共享 Modal 外壳 */}
+      <Modal
+        open={zoomed}
+        onClose={() => setZoomed(false)}
+        title={`${pet.name} · 资料卡`}
+        description="图片来自洛克王国官方论坛"
+        icon={<IdCard className="h-5 w-5" aria-hidden="true" />}
+        size="3xl"
+        bodyClassName="bg-[var(--color-muted)]/30"
+        footer={
+          cardSource || cardUrl ? (
+            <a
+              href={cardSource || cardUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-muted)] px-3 text-xs font-semibold text-[var(--color-foreground)] transition-all duration-150 hover:bg-[var(--color-accent)]/15"
+            >
+              查看原图
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : undefined
+        }
+      >
+        <div className="flex justify-center rounded-xl bg-[var(--color-muted)]/40 p-2">
+          <img
+            src={cardUrl || cardSource || ''}
+            alt={`${pet.name} 资料卡`}
+            loading="lazy"
+            decoding="async"
+            onError={handleCardImageError}
+            className="mx-auto block h-auto w-full rounded-lg"
+          />
+        </div>
+      </Modal>
+    </div>
+  );
+}
