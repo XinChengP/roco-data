@@ -82,8 +82,8 @@ function selectPetSection(text: string, petName: string, sectionNames?: string[]
   const footer: string[] = [];
   for (let i = start; i < allBlocks.length; i++) {
     const firstLine = allBlocks[i].split('\n')[0].trim();
-    // 跳过紧挨着的多个宠物名标题行（例如同段开头的“伊里斯 / 伊莉斯”）
-    if (startIndex !== -1 && matchesSectionTitle(firstLine, names) && !allBlocks[i].includes('\n')) continue;
+    // 跳过紧挨着的多个宠物名标题行（例如同段开头的“伊里斯 / 伊莉斯”）；技能标题行本身以宠物名开头时不能跳过
+    if (startIndex !== -1 && matchesSectionTitle(firstLine, names) && !allBlocks[i].includes('\n') && !SKILL_HEADER_RE.test(firstLine)) continue;
     if (startIndex === -1 && i === 0 && firstLine.length <= 30 && !/[：:]/.test(firstLine) && !/PP\s*\d+/.test(firstLine)) continue;
     if (/^(宠物)?上线时间/.test(firstLine)) {
       footer.push(allBlocks[i]);

@@ -10,6 +10,7 @@
 
 import { miniSkillAnalyses } from './rocoMiniSkillAnalyses';
 import { mergedSkillAnalyses } from './rocoMergedSkillAnalyses';
+import { extraSkillAnalyses } from './rocoExtraSkillAnalyses';
 
 export interface PetForumLink {
   /** 本地资料卡图片路径 */
@@ -329,6 +330,7 @@ export type PetAnalysisSource = 'forum' | 'miniapp' | 'merged';
 /** 获取某只宠物的技能解析正文（优先完整合并版本，缺失时回退到论坛解析或小程序技能库） */
 export function getPetAnalysisText(petId: number): string | undefined {
   if (mergedSkillAnalyses[petId]) return mergedSkillAnalyses[petId];
+  if (extraSkillAnalyses[petId]) return extraSkillAnalyses[petId];
   const link = petForumLinks[petId];
   if (link && link.analysisPostId) {
     const text = forumAnalyses[link.analysisPostId];
@@ -342,6 +344,7 @@ export function getPetAnalysisSource(petId: number): PetAnalysisSource | undefin
   const link = petForumLinks[petId];
   const hasForumText = !!(link && link.analysisPostId && forumAnalyses[link.analysisPostId]);
   if (mergedSkillAnalyses[petId]) return hasForumText ? 'merged' : 'miniapp';
+  if (extraSkillAnalyses[petId]) return 'miniapp';
   if (hasForumText) return 'forum';
   if (miniSkillAnalyses[petId]) return 'miniapp';
   return undefined;

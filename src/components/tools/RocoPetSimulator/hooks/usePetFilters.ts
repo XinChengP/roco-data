@@ -87,10 +87,7 @@ export function usePetFilters({
   // 排序后的全局视图（按种族值排序时用）
   const sortedPets = useMemo(() => {
     if (!statSort) return null;
-    const list = allPets.filter(pet => {
-      const magic = Object.entries(petsByMagic).find(([, pets]) => pets.some(p => p.id === pet.id))?.[0];
-      return matches(pet, magic ? parseInt(magic) : 0);
-    });
+    const list = allPets.filter(pet => matches(pet, pet.magic));
     const factor = statSort.direction === 'asc' ? 1 : -1;
     return list.sort((a, b) => {
       const av = statValueOf(a, statSort.key);

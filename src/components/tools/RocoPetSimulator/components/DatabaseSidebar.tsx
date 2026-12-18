@@ -110,6 +110,15 @@ export default function DatabaseSidebar({
   void ownershipVersion;
 
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const isSearching = searchQuery.trim().length > 0;
+
+  const sortedHiddenCount = sortedPets ? sortedPets.filter((pet) => isPetHidden(pet.id)).length : 0;
+  const showHiddenInSorted = showHiddenPets || isSearching;
+  const displayedSortedPets = sortedPets
+    ? showHiddenInSorted
+      ? sortedPets
+      : sortedPets.filter((pet) => !isPetHidden(pet.id))
+    : null;
 
   const statSortLabels: Record<StatSortKey, string> = {
     total: '总和',
@@ -412,7 +421,7 @@ export default function DatabaseSidebar({
       {/* 宠物列表 */}
       <div className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="宠物列表">
         {(
-          searchQuery && !hasSearchResults
+          isSearching && !hasSearchResults
         ) || (
           statSort && sortedPets && sortedPets.length === 0
         ) ? (
@@ -421,32 +430,66 @@ export default function DatabaseSidebar({
             <p>未找到匹配的宠物</p>
             <p className="mt-1 text-xs">请尝试其他关键词</p>
           </div>
-        ) : statSort && sortedPets ? (
+        ) : statSort && sortedPets && displayedSortedPets ? (
           <div className="space-y-2">
             <div className="sticky top-0 z-10 flex items-center gap-2 rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-card)]/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
               <SortIcon className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
               <span className="truncate text-[11px] font-medium text-[var(--color-foreground)]">
                 按 {statSortLabels[statSort.key]} {statSort.direction === 'desc' ? '降序' : '升序'}
-                <span className="ml-1 font-normal tabular-nums text-[var(--color-muted-foreground)]">· {sortedPets.length} 只</span>
+                <span className="ml-1 font-normal tabular-nums text-[var(--color-muted-foreground)]">· {displayedSortedPets.length} 只</span>
               </span>
-              <button
-                type="button"
-                onClick={() => onStatSortChange(null)}
-                title="清除排序"
-                aria-label="清除排序"
-                className="ml-auto inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              <div className="ml-auto flex flex-shrink-0 items-center gap-1">
+                {sortedHiddenCount > 0 && !isSearching && (
+                  <button
+                    type="button"
+                    onClick={() => onShowHiddenPetsChange(!showHiddenPets)}
+                    title={showHiddenPets ? '收起隐藏宠物' : '显示隐藏宠物'}
+                    aria-pressed={showHiddenPets}
+                    className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                  >
+                    {showHiddenPets ? (
+                      <EyeOff className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {showHiddenPets ? '收起隐藏' : `隐藏 ${sortedHiddenCount}`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onStatSortChange(null)}
+                  title="清除排序"
+                  aria-label="清除排序"
+                  className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className="space-y-1">{sortedPets.map((pet) => renderRow(pet, false))}</div>
+            {displayedSortedPets.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[var(--color-muted-foreground)]">
+                <p>匹配的 {sortedPets.length} 只宠物都在隐藏宠物中</p>
+                <button
+                  type="button"
+                  onClick={() => onShowHiddenPetsChange(true)}
+                  className="mt-2 inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                >
+                  <Eye className="h-3 w-3" aria-hidden="true" />
+                  展开隐藏宠物
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {displayedSortedPets.map((pet) => renderRow(pet, isPetHidden(pet.id)))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-2">
             {[5, 4, 3, 2, 1].map((magic) => {
               const magicPets = filteredPetsByMagic[magic] || [];
-              const visiblePets = magicPets.filter((p) => !isPetHidden(p.id));
-              const hiddenMagicPets = magic === 1 ? magicPets.filter((p) => isPetHidden(p.id)) : [];
+              const visiblePets = isSearching ? magicPets : magicPets.filter((p) => !isPetHidden(p.id));
+              const hiddenMagicPets = !isSearching && magic === 1 ? magicPets.filter((p) => isPetHidden(p.id)) : [];
 
               if (visiblePets.length === 0 && hiddenMagicPets.length === 0) return null;
 
@@ -479,7 +522,7 @@ export default function DatabaseSidebar({
                     )}
                   </div>
                   <div className="space-y-1">
-                    {visiblePets.map((pet) => renderRow(pet, false))}
+                    {visiblePets.map((pet) => renderRow(pet, isPetHidden(pet.id)))}
                     {magic === 1 && showHiddenPets && hiddenMagicPets.map((pet) => renderRow(pet, true))}
                   </div>
                 </section>
