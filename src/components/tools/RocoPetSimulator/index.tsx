@@ -135,7 +135,7 @@ export default function RocoPetSimulator() {
 
   const { notification, showNotification } = useNotification();
 
-  const { filteredPetsByMagic, sortedPets, hasSearchResults } = usePetFilters({
+  const { filteredPetsByMagic, sortedPets, hasSearchResults, debouncedSearchQuery } = usePetFilters({
     searchQuery,
     magicFilter,
     ownershipFilter,
@@ -881,10 +881,13 @@ export default function RocoPetSimulator() {
   const selectedPet = selectedPetId !== null ? getPetById(selectedPetId) ?? null : null;
 
   // 搜索内容命中：自动切换到对应标签并定位到具体技能/血脉卡片
+  // 记录已经做过自动跳转的搜索词：之后用户手动选别的宠物时不再抢选择
+  const contentJumpQueryRef = useRef('');
   useEffect(() => {
     const query = searchQuery.trim();
     if (!query) {
       setHighlightKey('');
+      contentJumpQueryRef.current = '';
       return;
     }
 
@@ -893,25 +896,45 @@ export default function RocoPetSimulator() {
       ? sortedPets
       : Object.values(filteredPetsByMagic).flat();
 
-    // 优先在"当前选中宠物"里找内容命中；没有则在结果列表里找第一只内容命中的宠物
-    const ordered = selectedPet
-      ? [selectedPet, ...resultPets.filter(p => p.id !== selectedPet.id)]
-      : resultPets;
+    // 当前选中宠物有技能/血脉命中：只定位标签 + 高亮对应卡片，不换宠物
+    const ownMatch = selectedPet
+      ? findContentMatch(selectedPet.id, selectedPet.name, query)
+      : null;
+    if (ownMatch?.isContent) {
+      contentJumpQueryRef.current = query;
+      setDetailTab(ownMatch.tab);
+      setHighlightKey(ownMatch.key);
+      return;
+    }
 
-    for (const pet of ordered) {
-      const match = findContentMatch(pet.id, pet.name, query);
-      if (match?.isContent) {
-        if (pet.id !== selectedPetId) setSelectedPetId(pet.id);
-        setDetailTab(match.tab);
-        setHighlightKey(match.key);
-        return;
+    // 搜索词刚变化：跳到结果里第一只技能/血脉内容命中的宠物。
+    // 列表是防抖过滤的：等它跟上当前搜索词再找，否则拿到的是上一个搜索词的结果
+    if (debouncedSearchQuery.trim() !== query) return;
+    // 搜索词命中了宠物名/编号（按名称找宠物）时不跳，否则会选到技能描述里恰好提到这个名字的别的宠物
+    if (contentJumpQueryRef.current !== query) {
+      contentJumpQueryRef.current = query;
+      const lowerQuery = query.toLowerCase();
+      const isNameSearch = resultPets.some(
+        p => p.name.toLowerCase().includes(lowerQuery) || String(p.id).includes(query),
+      );
+      if (!isNameSearch) {
+        const target = resultPets.find(
+          p => findContentMatch(p.id, p.name, query)?.isContent,
+        );
+        if (target) {
+          const match = findContentMatch(target.id, target.name, query);
+          setSelectedPetId(target.id);
+          setDetailTab(match?.tab ?? 'analysis');
+          setHighlightKey(match?.key ?? '');
+          return;
+        }
       }
     }
-    // 没有技能/血脉内容命中（只是名称/编号搜索）：不高亮、不切标签
+    // 没有技能/血脉内容命中（只是名称/编号搜索/被动）：不高亮、不切标签
     setHighlightKey('');
     // selectedPet 每次渲染都是新对象，用 selectedPetId 作依赖避免 effect 反复触发
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, selectedPetId]);
+  }, [searchQuery, debouncedSearchQuery, selectedPetId]);
 
   // ==================== 右键菜单定位 ====================
   // 处理右键菜单 - 带边界检测
@@ -953,7 +976,7 @@ export default function RocoPetSimulator() {
   }, []);
 
   return (
-    <div className="space-y-4" style={DESATURATED_PALETTE}>
+    <div className="flex flex-1 flex-col gap-3" style={DESATURATED_PALETTE}>
       {/* 顶部通知 */}
       <AnimatePresence>
         {notification && <NotificationToast notification={notification} />}
@@ -984,8 +1007,8 @@ export default function RocoPetSimulator() {
         onDragEnd={handleDragEnd}
       />
 
-      {/* 数据库主体：左侧宠物列表 + 右侧宠物详情 */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
+      {/* 数据库主体：左侧宠物列表（吸顶、内部独立滚动）+ 右侧宠物详情（随整页滚动，顶部信息栏可滚出视口） */}
+      <div className="flex flex-1 flex-col gap-3 lg:flex-row lg:items-start">
         <DatabaseSidebar
           searchQuery={searchQuery}
           magicFilter={magicFilter}
@@ -1042,6 +1065,8 @@ export default function RocoPetSimulator() {
           onToggleOwnership={togglePetOwnership}
           onOpenSkin={openSkinModal}
           onOpenTalent={openTalentModal}
+          onSelectSkin={selectSkin}
+          onSelectTalent={selectTalent}
           onContextMenu={handleContextMenu}
         />
       </div>

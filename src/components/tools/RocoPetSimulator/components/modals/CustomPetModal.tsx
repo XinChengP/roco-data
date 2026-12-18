@@ -27,13 +27,15 @@ export default function CustomPetModal({
   onCancel,
   onConfirm,
 }: CustomPetModalProps) {
-  const inputClass = 'w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-3 text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/50';
-  const labelClass = 'mb-1 block text-sm font-medium text-[var(--color-foreground)]';
+  const inputClass =
+    'h-8 w-full rounded border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-[13px] text-[var(--color-foreground)] outline-none transition-colors duration-150 placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20';
+  const labelClass = 'mb-1 block text-[11px] font-medium text-[var(--color-muted-foreground)]';
 
   return (
     <Modal
       open
       onClose={onCancel}
+      className="roco-scope rounded-lg!"
       title="添加自定义宠物"
       description="手动录入一只不在数据库中的宠物"
       icon={<Plus className="h-5 w-5" aria-hidden="true" />}
@@ -43,24 +45,25 @@ export default function CustomPetModal({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--color-muted)] px-5 text-sm font-medium text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-accent)]/20 hover:text-[var(--color-foreground)]"
+            className="inline-flex h-7 items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-xs font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-[var(--color-muted)]"
           >
             取消
           </button>
+          {/* 本弹窗唯一的实心主按钮 */}
           <button
             type="button"
             onClick={onConfirm}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--color-primary)] px-5 text-sm font-semibold text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)] transition-all hover:brightness-105 active:scale-[0.98]"
+            className="inline-flex h-8 items-center justify-center rounded bg-[var(--color-primary)] px-3 text-xs font-semibold text-[var(--color-primary-foreground)] transition-colors duration-150 hover:opacity-90"
           >
             添加
           </button>
         </>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
           <label className={labelClass}>
-            宠物编号 <span className="text-red-500">*</span>
+            宠物编号 <span className="text-red-600 dark:text-red-400">*</span>
           </label>
           <input
             type="number"
@@ -72,7 +75,7 @@ export default function CustomPetModal({
         </div>
         <div>
           <label className={labelClass}>
-            宠物名称 <span className="text-xs text-[var(--color-muted-foreground)]">(选填)</span>
+            宠物名称 <span className="font-normal">(选填)</span>
           </label>
           <input
             type="text"

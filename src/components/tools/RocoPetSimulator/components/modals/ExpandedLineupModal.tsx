@@ -46,8 +46,9 @@ interface ExpandedLineupModalProps {
   onOpenAnalysis: (petId: number) => void;
 }
 
+// 右键菜单项：小圆角 + 悬停浅底；墨色文字，语义只落在图标颜色上
 const menuItemBase =
-  'flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-[var(--color-accent)]/15';
+  'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] transition-colors duration-150 hover:bg-[var(--color-muted)]';
 
 export default function ExpandedLineupModal({
   isDark,
@@ -87,28 +88,33 @@ export default function ExpandedLineupModal({
       <Modal
         onClose={onClose}
         size="3xl"
+        className="roco-scope rounded-lg!"
         icon={<Users className="h-4 w-4" aria-hidden="true" />}
         title="阵容详情"
         description="点击移除 · 拖拽排序 · 右键更多操作"
         headerActions={
-          <span className="inline-flex h-6 items-center rounded-full bg-[var(--color-primary-soft)] px-2.5 text-[11px] font-bold text-[var(--color-primary)]">
+          <span className="inline-flex h-6 items-center rounded-sm bg-[var(--color-muted)] px-2 text-[11px] font-medium tabular-nums text-[var(--color-foreground)]">
             {lineup.length}/6
           </span>
         }
         zIndex={50}
       >
-        {/* 魔力值统计 - 放大版 */}
-        <div className="mb-6 rounded-2xl border border-[var(--color-border)] bg-[var(--color-muted)]/35 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
-              <Swords className="h-4 w-4" aria-hidden="true" />
+        {/* 魔力值统计 - 放大版：不透明纸面，进度条纯色（超限为语义红），无渐变 */}
+        <div className="mb-3 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-muted-foreground)]">
+              <Swords className="h-3.5 w-3.5" aria-hidden="true" />
               总魔力
             </div>
             <div className="flex items-baseline gap-1">
-              <span className={`text-3xl font-black tabular-nums ${overLimit ? 'text-red-500' : 'text-[var(--color-primary)]'}`}>
+              <span
+                className={`text-xl font-semibold tabular-nums ${
+                  overLimit ? 'text-red-600 dark:text-red-400' : 'text-[var(--color-foreground)]'
+                }`}
+              >
                 {totalMagic}
               </span>
-              <span className="text-sm font-semibold text-[var(--color-muted-foreground)]">/ 16</span>
+              <span className="text-xs text-[var(--color-muted-foreground)]">/ 16</span>
             </div>
           </div>
           <div
@@ -117,38 +123,34 @@ export default function ExpandedLineupModal({
             aria-valuenow={totalMagic}
             aria-valuemin={0}
             aria-valuemax={16}
-            className="mt-3 h-3 overflow-hidden rounded-full bg-[var(--color-muted)]"
+            className="mt-2 h-1.5 overflow-hidden rounded-sm bg-[var(--color-muted)]"
           >
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${magicPercent}%` }}
-              className={`h-full rounded-full ${
-                overLimit
-                  ? 'bg-gradient-to-r from-red-400 to-red-600'
-                  : 'bg-gradient-to-r from-green-400 to-emerald-500'
-              }`}
+              className={`h-full ${overLimit ? 'bg-red-500' : 'bg-[var(--color-primary)]'}`}
               transition={{ duration: 0.5 }}
             />
           </div>
           {overLimit && (
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
+            <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs text-red-600 dark:text-red-400">
               <TriangleAlert className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
               魔力值超限（上限 16）
             </p>
           )}
         </div>
 
-        {/* 阵容宠物展示 - 固定 6 槽布局 */}
+        {/* 阵容宠物展示 - 固定 6 槽布局：发丝线卡片，无入场/悬停缩放动画 */}
         {lineup.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[var(--color-border)] py-14 text-center">
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
-              <Inbox className="h-5 w-5" aria-hidden="true" />
+          <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[var(--color-border)] py-10 text-center">
+            <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-md bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
+              <Inbox className="h-4 w-4" aria-hidden="true" />
             </span>
-            <p className="text-sm font-semibold text-[var(--color-foreground)]">阵容为空</p>
+            <p className="text-[13px] font-medium text-[var(--color-foreground)]">阵容为空</p>
             <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">点击宠物添加到阵容</p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 sm:gap-2">
             {Array.from({ length: 6 }).map((_, index) => {
               const petId = lineup[index];
 
@@ -158,9 +160,9 @@ export default function ExpandedLineupModal({
                   <div
                     key={`expanded-empty-${index}`}
                     aria-label={`空槽位 ${index + 1}`}
-                    className="flex min-h-[124px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--color-border)] transition-colors hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-primary-soft)]/30 sm:min-h-[138px]"
+                    className="flex min-h-[112px] flex-col items-center justify-center rounded-md border border-dashed border-[var(--color-border)] transition-colors duration-150 hover:border-[var(--color-border-strong)] hover:bg-[var(--color-muted)] sm:min-h-[124px]"
                   >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded bg-[var(--color-muted)] text-[var(--color-muted-foreground)]">
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                     <span className="mt-1.5 text-[11px] text-[var(--color-muted-foreground)]">空槽位 {index + 1}</span>
@@ -214,10 +216,6 @@ export default function ExpandedLineupModal({
                 <motion.div
                   key={`expanded-lineup-${pet.id}`}
                   layout
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.05 }}
-                  whileHover={{ scale: 1.05 }}
                   role="button"
                   tabIndex={0}
                   draggable
@@ -263,50 +261,50 @@ export default function ExpandedLineupModal({
                       });
                     }
                   }}
-                  className={`group relative flex cursor-grab flex-col items-center justify-center rounded-xl border border-transparent px-1.5 py-2 transition-colors hover:border-[var(--color-border)] hover:bg-[var(--color-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50 active:cursor-grabbing sm:px-2 sm:py-3 ${
+                  className={`group relative flex cursor-grab flex-col items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-1.5 py-2 transition-colors duration-150 hover:bg-[var(--color-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50 active:cursor-grabbing sm:px-2 ${
                     isDragged ? 'opacity-50' : ''
                   } ${isDragOver ? 'ring-2 ring-[var(--color-primary)] ring-offset-2 ring-offset-[var(--color-card)]' : ''}`}
                 >
-                  {/* 宠物图片 - 放大版 */}
+                  {/* 宠物图片 - 放大版：小圆角 + 1px 魔力色内描边（border-box 下与 inset ring 等效） */}
                   <div className="relative flex-shrink-0">
                     <img
                       src={getLineupPetImageUrl()}
                       alt={pet.name}
                       draggable={false}
                       onError={handleLineupPetImageError}
-                      className={`h-14 w-14 rounded-xl object-cover shadow-sm ring-2 ring-inset sm:h-16 sm:w-16 md:h-20 md:w-20 ${color.border}`}
+                      className={`h-14 w-14 rounded-md border object-cover sm:h-16 sm:w-16 md:h-20 md:w-20 ${color.border}`}
                     />
-                    {/* 魔力值徽章 - 放大版 */}
+                    {/* 魔力值角标 - 放大版：方形小标，配色沿用游戏语义（无投影/光晕） */}
                     <span
-                      className={`absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-0.5 text-[11px] font-bold shadow-md sm:-right-1 sm:-top-1 md:h-6 md:min-w-6 ${color.bg} ${color.badge}`}
+                      className={`absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-sm px-1 text-[11px] font-semibold leading-none tabular-nums md:h-5 md:min-w-5 ${color.bg} ${color.badge}`}
                     >
                       {pet.magic}
                     </span>
                     {/* 血脉标记 - 放大版 */}
                     {selectedTalentId !== undefined && selectedTalentId !== 0 && (
-                      <span className="absolute -bottom-0.5 -left-0.5 flex h-4 w-4 items-center justify-center overflow-hidden rounded-full border border-orange-400 bg-[var(--color-card)] shadow-md sm:-bottom-1 sm:-left-1 md:h-5 md:w-5">
+                      <span className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center overflow-hidden rounded-sm border border-[var(--color-border)] bg-[var(--color-card)] md:h-5 md:w-5">
                         <img
                           src={getTalentIconUrl(selectedTalentId)}
                           alt="血脉"
                           draggable={false}
                           onError={handleLineupTalentImageError}
-                          className="h-3 w-3 rounded-full md:h-3.5 md:w-3.5"
+                          className="h-3 w-3 rounded-sm md:h-3.5 md:w-3.5"
                         />
                       </span>
                     )}
                     {/* 拖拽提示 */}
                     <GripVertical
-                      className="absolute -right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted-foreground)] opacity-0 transition-opacity group-hover:opacity-70"
+                      className="absolute -right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted-foreground)] opacity-0 group-hover:opacity-70"
                       aria-hidden="true"
                     />
                   </div>
                   {/* 宠物名称 - 放大版 */}
-                  <span className="mt-2 flex w-full justify-center whitespace-nowrap px-0.5 text-[11px] font-semibold text-[var(--color-foreground)] sm:text-xs">
+                  <span className="mt-1.5 block w-full truncate px-0.5 text-center text-[13px] font-medium text-[var(--color-foreground)]">
                     {pet.name}
                   </span>
                   {/* 移除提示 */}
-                  <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-[var(--color-muted-foreground)] opacity-0 transition-opacity group-hover:opacity-100">
-                    <X className="h-3 w-3 text-red-500" aria-hidden="true" />
+                  <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)] opacity-0 group-hover:opacity-100">
+                    <X className="h-3 w-3 text-red-600 dark:text-red-400" aria-hidden="true" />
                     点击移除
                   </span>
                 </motion.div>
@@ -316,7 +314,7 @@ export default function ExpandedLineupModal({
         )}
       </Modal>
 
-      {/* 放大模态框专用的右键菜单 */}
+      {/* 放大模态框专用的右键菜单 - 不透明纸面 + 发丝线 + 浮层投影，无玻璃模糊 */}
       {expandedContextMenu.visible && expandedContextMenu.petId && (() => {
         const menuPetId = expandedContextMenu.petId;
         const forumLink = getPetForumLink(menuPetId);
@@ -330,7 +328,7 @@ export default function ExpandedLineupModal({
           <>
             <div
               role="menu"
-              className="fixed z-[70] min-w-[150px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]/95 py-1.5 shadow-[var(--shadow-pop)] backdrop-blur-xl"
+              className="fixed z-[70] min-w-[150px] rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-1 shadow-[var(--shadow-pop)]"
               style={{ left: expandedContextMenu.x, top: expandedContextMenu.y }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -343,7 +341,7 @@ export default function ExpandedLineupModal({
                     onOpenCard(menuPetId);
                     closeMenu();
                   }}
-                  className={`${menuItemBase} text-[var(--color-primary)]`}
+                  className={`${menuItemBase} text-[var(--color-primary-ink)]`}
                 >
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   查看资料卡
@@ -358,9 +356,9 @@ export default function ExpandedLineupModal({
                     onOpenTalentAnalysis(menuPetId);
                     closeMenu();
                   }}
-                  className={`${menuItemBase} text-purple-600 dark:text-purple-400`}
+                  className={`${menuItemBase} text-[var(--color-foreground)]`}
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sparkles className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" aria-hidden="true" />
                   查看血脉解析
                 </button>
               )}
@@ -373,7 +371,7 @@ export default function ExpandedLineupModal({
                     onOpenAnalysis(menuPetId);
                     closeMenu();
                   }}
-                  className={`${menuItemBase} text-[var(--color-primary)]`}
+                  className={`${menuItemBase} text-[var(--color-primary-ink)]`}
                 >
                   <Swords className="h-3.5 w-3.5" aria-hidden="true" />
                   查看技能解析
@@ -388,9 +386,9 @@ export default function ExpandedLineupModal({
                     onOpenSkin(menuPetId);
                     closeMenu();
                   }}
-                  className={`${menuItemBase} text-amber-600 hover:bg-amber-500/10 dark:text-amber-400`}
+                  className={`${menuItemBase} text-[var(--color-foreground)]`}
                 >
-                  <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Palette className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                   切换外观
                 </button>
               )}
@@ -403,9 +401,9 @@ export default function ExpandedLineupModal({
                     onOpenTalent(menuPetId);
                     closeMenu();
                   }}
-                  className={`${menuItemBase} text-purple-600 hover:bg-purple-500/10 dark:text-purple-400`}
+                  className={`${menuItemBase} text-[var(--color-foreground)]`}
                 >
-                  <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ShieldBan className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" aria-hidden="true" />
                   选择血脉
                 </button>
               )}

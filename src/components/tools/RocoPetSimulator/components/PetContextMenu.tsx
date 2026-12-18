@@ -66,15 +66,19 @@ export default function PetContextMenu({
     }
   }
 
-  const itemClass = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--color-accent)]/20';
+  // 菜单项：小圆角 + 悬停浅底；墨色文字，语义只落在图标颜色与危险项文字上
+  const itemClass =
+    'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] transition-colors duration-150 hover:bg-[var(--color-muted)]';
+  const itemIconClass = 'h-3.5 w-3.5 flex-shrink-0';
+  const dangerClass = 'text-red-600 dark:text-red-400';
 
   return (
     <>
-      {/* 右键菜单 - 使用主题卡片色，菜单项hover保留语义色 */}
+      {/* 右键菜单 - 不透明纸面 + 发丝线 + 浮层投影，无玻璃模糊 */}
       {petId && (
         <div
           role="menu"
-          className="fixed z-50 min-w-[160px] rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] py-1.5 shadow-xl"
+          className="fixed z-50 min-w-[160px] rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-1 shadow-[var(--shadow-pop)]"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={onHide}
         >
@@ -83,9 +87,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onOpenCard(petId)}
-              className={`${itemClass} text-[var(--color-primary)]`}
+              className={`${itemClass} text-[var(--color-primary-ink)]`}
             >
-              <IdCard className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <IdCard className={itemIconClass} aria-hidden="true" />
               查看资料卡
             </button>
           )}
@@ -94,9 +98,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onOpenTalentAnalysis(petId)}
-              className={`${itemClass} text-purple-600 dark:text-purple-400`}
+              className={`${itemClass} text-[var(--color-foreground)]`}
             >
-              <Sparkles className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <Sparkles className={`${itemIconClass} text-purple-600 dark:text-purple-400`} aria-hidden="true" />
               查看血脉解析
             </button>
           )}
@@ -105,9 +109,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onOpenAnalysis(petId)}
-              className={`${itemClass} text-[var(--color-primary)]`}
+              className={`${itemClass} text-[var(--color-primary-ink)]`}
             >
-              <Sparkles className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <Sparkles className={itemIconClass} aria-hidden="true" />
               查看技能解析
             </button>
           )}
@@ -119,9 +123,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onToggleBan(petId)}
-              className={`${itemClass} text-red-500 hover:bg-red-500/10`}
+              className={`${itemClass} ${dangerClass}`}
             >
-              <Ban className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <Ban className={itemIconClass} aria-hidden="true" />
               加入禁赛
             </button>
           )}
@@ -131,9 +135,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onToggleBan(petId)}
-              className={`${itemClass} text-green-500 hover:bg-green-500/10`}
+              className={`${itemClass} text-[var(--color-foreground)]`}
             >
-              <CircleMinus className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <CircleMinus className={`${itemIconClass} text-green-600 dark:text-green-400`} aria-hidden="true" />
               移出禁赛
             </button>
           ) : null}
@@ -143,9 +147,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onAddToLineup(petId)}
-              className={`${itemClass} text-green-500 hover:bg-green-500/10`}
+              className={`${itemClass} text-[var(--color-foreground)]`}
             >
-              <CirclePlus className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <CirclePlus className={`${itemIconClass} text-green-600 dark:text-green-400`} aria-hidden="true" />
               加入阵容
             </button>
           )}
@@ -154,9 +158,9 @@ export default function PetContextMenu({
               type="button"
               role="menuitem"
               onClick={() => onRemoveFromLineup(petId)}
-              className={`${itemClass} text-orange-500 hover:bg-orange-500/10`}
+              className={`${itemClass} text-[var(--color-foreground)]`}
             >
-              <CircleMinus className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <CircleMinus className={`${itemIconClass} text-orange-500 dark:text-orange-400`} aria-hidden="true" />
               移出阵容
             </button>
           ) : null}
@@ -167,9 +171,9 @@ export default function PetContextMenu({
                 type="button"
                 role="menuitem"
                 onClick={() => onOpenSkin(petId)}
-                className={`${itemClass} text-orange-500 hover:bg-orange-500/10`}
+                className={`${itemClass} text-[var(--color-foreground)]`}
               >
-                <Palette className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                <Palette className={`${itemIconClass} text-amber-600 dark:text-amber-400`} aria-hidden="true" />
                 切换外观
               </button>
             </>
@@ -181,9 +185,9 @@ export default function PetContextMenu({
                 type="button"
                 role="menuitem"
                 onClick={() => onOpenTalent(petId)}
-                className={`${itemClass} text-purple-500 hover:bg-purple-500/10`}
+                className={`${itemClass} text-[var(--color-foreground)]`}
               >
-                <Dna className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                <Dna className={`${itemIconClass} text-purple-600 dark:text-purple-400`} aria-hidden="true" />
                 选择血脉
               </button>
             </>
@@ -197,9 +201,9 @@ export default function PetContextMenu({
                   type="button"
                   role="menuitem"
                   onClick={() => onMarkUnowned(petId)}
-                  className={`${itemClass} text-red-500 hover:bg-red-500/10`}
+                  className={`${itemClass} ${dangerClass}`}
                 >
-                  <CircleMinus className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                  <CircleMinus className={itemIconClass} aria-hidden="true" />
                   标记为未拥有
                 </button>
               ) : (
@@ -207,9 +211,9 @@ export default function PetContextMenu({
                   type="button"
                   role="menuitem"
                   onClick={() => onMarkOwned(petId)}
-                  className={`${itemClass} text-green-500 hover:bg-green-500/10`}
+                  className={`${itemClass} text-[var(--color-foreground)]`}
                 >
-                  <Check className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                  <Check className={`${itemIconClass} text-green-600 dark:text-green-400`} aria-hidden="true" />
                   标记为已拥有
                 </button>
               )}

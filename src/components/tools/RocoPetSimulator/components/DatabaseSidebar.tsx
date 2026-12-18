@@ -10,16 +10,11 @@ import {
   ChevronDown,
   Download,
   Eye,
-  EyeOff,
-  Layers3,
   ListChecks,
   Search,
-  SlidersHorizontal,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { isPetHidden, type Pet } from '@/data/rocoPets';
-import { getPetStats, getPetStatsTotal } from '@/data/rocoPetStats';
 import { MAGIC_FILTERS } from '../constants';
 import PetListRow from './PetListRow';
 import type { MagicColorSet, OwnershipFilter, StatSort, StatSortKey } from '../types';
@@ -60,16 +55,47 @@ interface DatabaseSidebarProps {
   onOpenBannedPanel: () => void;
 }
 
-const chipBase =
-  'inline-flex h-6 items-center justify-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none transition-all duration-200 hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
-const chipIdle =
-  'bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)]/20';
+// ==================== 展示用样式常量（4px 栅格 / 发丝线 / 小圆角） ====================
 
-// 统一的小标签样式：图标 + 大写文字，作为每个控件组的行首提示。
-const SortIcon = ArrowDownUp;
-const groupLabel =
-  'flex w-11 flex-shrink-0 items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]';
-const groupRow = 'flex items-center gap-2';
+// 筛选区的每一行：固定 2 字宽的纯文字行首标签 + 控件
+const groupRow = 'flex min-w-0 items-center gap-2';
+const rowLabel = 'w-8 flex-shrink-0 text-[11px] text-[var(--color-muted-foreground)]';
+
+// chip 的统一外形；配色与左右内边距由各处拼接，避免同名工具类互相覆盖
+const chipBase =
+  'inline-flex h-6 items-center justify-center gap-1 rounded text-[11px] font-medium leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+// 未选中的壳：发丝边框 + 纸面底，悬停换浅底（文字色由各 chip 自行指定）
+const chipShell =
+  'border border-[var(--color-border)] bg-[var(--color-card)] hover:bg-[var(--color-muted)]';
+// 常规未选中：次级文字，悬停转墨色
+const chipIdleSkin = `${chipShell} text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]`;
+const chipIdle = `${chipBase} px-2 ${chipIdleSkin}`;
+// 通用选中态（已拥有 / 未拥有 / 批量）：实心主题色
+const chipActive = `${chipBase} px-2 border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]`;
+// 排序按钮的选中态：主题色边框 + 浅底 + 墨色主题字
+const chipSoftActive = `${chipBase} px-2 border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)]`;
+
+// 纯文字链接（分组标题右侧的展开/收起、排序说明条内的操作）
+const textLink =
+  'rounded text-[11px] text-[var(--color-primary-ink)] transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+
+// 20px 的图标小按钮（清空搜索、清除排序）
+const iconButton =
+  'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-[var(--color-muted-foreground)] transition-colors duration-150 hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+
+// 次级按钮（h-7）：发丝边框 + 纸面底 + 墨色字
+const secondaryButton =
+  'inline-flex h-7 items-center justify-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-xs font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-[var(--color-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+
+// 排序下拉的菜单项
+const menuItem =
+  'flex w-full items-center rounded px-2 py-1 text-left text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+const menuItemIdle =
+  'text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]';
+const menuItemActive = 'bg-[var(--color-muted)] text-[var(--color-foreground)]';
+
+// 列表网格：窄屏 6 列，sm/md 借整行宽度铺到 8/10 列，lg 起回到侧栏宽度下的 6 列
+const gridCols = 'grid grid-cols-6 gap-1 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-5 xl:grid-cols-6';
 
 export default function DatabaseSidebar({
   statSort,
@@ -166,24 +192,17 @@ export default function DatabaseSidebar({
     />
   );
 
+  // 侧栏：lg 及以上吸顶并占满视口高度，列表在自身内部独立滚动（不随整页滚动搬走）
   return (
     <aside
       aria-label="宠物数据库"
-      className="flex max-h-[52vh] w-full flex-shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/70 shadow-[var(--shadow-card)] backdrop-blur-xl transition-colors lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:max-h-none lg:w-[330px] xl:w-[360px]"
+      className="flex w-full flex-shrink-0 flex-col overflow-hidden rounded-md border border-[var(--color-border)] bg-[var(--color-card)] max-h-[52vh] lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)] lg:max-h-none lg:w-[300px] xl:w-[324px]"
     >
-      {/* 搜索与筛选（紧凑分组：搜索 → 筛选 → 操作 → 排序） */}
-      <div className="flex-shrink-0 space-y-2 border-b border-[var(--color-border)] bg-[var(--color-card)]/60 p-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-            <Layers3 className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <h2>宠物数据库</h2>
-        </div>
-
+      {/* 筛选区：搜索 → 魔力 → 拥有 → 操作 → 排序，一行一个控件组 */}
+      <div className="flex-shrink-0 space-y-1.5 border-b border-[var(--color-border)] p-2.5">
         {/* 搜索 */}
         <div className={groupRow}>
-          <span className={groupLabel} aria-hidden="true">
-            <Search className="h-3 w-3" />
+          <span className={rowLabel} aria-hidden="true">
             搜索
           </span>
           <div className="relative min-w-0 flex-1">
@@ -191,30 +210,35 @@ export default function DatabaseSidebar({
               搜索宠物名称或编号
             </label>
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted-foreground)]"
+              className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted-foreground)]"
               aria-hidden="true"
             />
             <input
               id="pet-search"
-              type="search"
+              type="text"
+              role="searchbox"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              spellCheck={false}
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
               placeholder="搜索宠物名称或编号..."
-              className="h-8 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] pl-8 pr-8 text-xs text-[var(--color-foreground)] placeholder:text-[var(--color-muted-foreground)] transition-colors focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+              className="h-7 w-full rounded border border-[var(--color-border)] bg-[var(--color-card)] pl-7 pr-7 text-xs text-[var(--color-foreground)] transition-colors duration-150 placeholder:text-[var(--color-muted-foreground)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => onSearchQueryChange('')}
-                className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--color-muted)] text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-accent)]/20 hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                className={`absolute right-1 top-1/2 -translate-y-1/2 ${iconButton}`}
                 title="清空搜索"
                 aria-label="清空搜索"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
             ) : (
               <kbd
-                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[var(--color-border)] bg-[var(--color-muted)] px-1 text-[10px] leading-4 text-[var(--color-muted-foreground)]"
+                className="pointer-events-none absolute right-1 top-1/2 flex h-4 min-w-4 -translate-y-1/2 items-center justify-center rounded-sm border border-[var(--color-border)] bg-[var(--color-muted)] px-1 text-[10px] text-[var(--color-muted-foreground)]"
                 aria-hidden="true"
               >
                 /
@@ -223,77 +247,74 @@ export default function DatabaseSidebar({
           </div>
         </div>
 
-        {/* 筛选：魔力 + 拥有状态 */}
-        <div className="space-y-1.5 border-t border-[var(--color-border)]/70 pt-2">
-          <fieldset className={groupRow}>
-            <legend className="sr-only">魔力筛选</legend>
-            <span className={groupLabel} aria-hidden="true">
-              <Sparkles className="h-3 w-3" />
-              魔力
-            </span>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-              {MAGIC_FILTERS.map((filter) => {
-                const active = magicFilter === filter.value;
-                return (
-                  <button
-                    key={filter.value}
-                    type="button"
-                    onClick={() => onMagicFilterChange(filter.value)}
-                    aria-pressed={active}
-                    className={`${chipBase} ${
-                      active
-                        ? `${filter.color.light} ${filter.badge.light} shadow-[var(--shadow-glow)]`
-                        : chipIdle
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          <div className={groupRow}>
-            <span className={groupLabel} aria-hidden="true">
-              <SlidersHorizontal className="h-3 w-3" />
-              拥有
-            </span>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => onToggleOwnershipFilter('owned')}
-                aria-pressed={ownershipFilter === 'owned'}
-                className={`${chipBase} ${
-                  ownershipFilter === 'owned'
-                    ? 'bg-green-500 text-white shadow-[var(--shadow-glow)]'
-                    : chipIdle
-                }`}
-                title={ownershipFilter === 'owned' ? '显示全部宠物' : '只显示已拥有的宠物'}
-              >
-                <Check className="h-3 w-3" aria-hidden="true" />
-                已拥有
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleOwnershipFilter('unowned')}
-                aria-pressed={ownershipFilter === 'unowned'}
-                className={`${chipBase} ${
-                  ownershipFilter === 'unowned'
-                    ? 'bg-red-500 text-white shadow-[var(--shadow-glow)]'
-                    : chipIdle
-                }`}
-                title={ownershipFilter === 'unowned' ? '显示全部宠物' : '只显示未拥有的宠物'}
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-                未拥有
-              </button>
-            </div>
+        {/* 魔力筛选：标签压缩为数字，未选中时用 8px 色块标示该档魔力的颜色（“全部”不带） */}
+        <fieldset className={groupRow}>
+          <legend className="sr-only">魔力筛选</legend>
+          <span className={rowLabel} aria-hidden="true">
+            魔力
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            {MAGIC_FILTERS.map((filter) => {
+              const active = magicFilter === filter.value;
+              const isAll = filter.value === 'all';
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => onMagicFilterChange(filter.value)}
+                  aria-pressed={active}
+                  aria-label={filter.label}
+                  title={isAll ? '全部魔力' : `${filter.value} 魔力`}
+                  className={`${chipBase} px-1.5 ${
+                    active ? `${filter.color.light} ${filter.badge.light}` : chipIdleSkin
+                  }`}
+                >
+                  {!active && !isAll && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 flex-shrink-0 rounded-[2px]"
+                      style={{ backgroundColor: getMagicColor(Number(filter.value)).color }}
+                    />
+                  )}
+                  {isAll ? '全部' : filter.value}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        {/* 拥有状态筛选 */}
+        <div className={groupRow}>
+          <span className={rowLabel} aria-hidden="true">
+            拥有
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onToggleOwnershipFilter('owned')}
+              aria-pressed={ownershipFilter === 'owned'}
+              className={ownershipFilter === 'owned' ? chipActive : chipIdle}
+              title={ownershipFilter === 'owned' ? '显示全部宠物' : '只显示已拥有的宠物'}
+            >
+              <Check className="h-3 w-3" aria-hidden="true" />
+              已拥有
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleOwnershipFilter('unowned')}
+              aria-pressed={ownershipFilter === 'unowned'}
+              className={ownershipFilter === 'unowned' ? chipActive : chipIdle}
+              title={ownershipFilter === 'unowned' ? '显示全部宠物' : '只显示未拥有的宠物'}
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+              未拥有
+            </button>
           </div>
         </div>
 
-        {/* 操作：批量 / 导入导出 / 禁赛 */}
-        <div className={`${groupRow} border-t border-[var(--color-border)]/70 pt-2`}>
-          <span className={groupLabel} aria-hidden="true">
-            <ListChecks className="h-3 w-3" />
+        {/* 操作：批量 / 导入导出 / 禁赛（禁赛仅用红色文字表达语义） */}
+        <div className={groupRow}>
+          <span className={rowLabel} aria-hidden="true">
             操作
           </span>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
@@ -301,36 +322,31 @@ export default function DatabaseSidebar({
               type="button"
               onClick={onToggleBatchMode}
               aria-pressed={isBatchMode}
-              className={`${chipBase} ${
-                isBatchMode
-                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)]'
-                  : chipIdle
-              }`}
+              className={isBatchMode ? chipActive : chipIdle}
               title="批量选择宠物"
             >
               <ListChecks className="h-3 w-3" aria-hidden="true" />
               批量
             </button>
-            <button type="button" onClick={onOpenImportExport} className={`${chipBase} ${chipIdle}`} title="导入/导出宠物列表">
+            <button type="button" onClick={onOpenImportExport} className={chipIdle} title="导入/导出宠物列表">
               <Download className="h-3 w-3" aria-hidden="true" />
               导入/导出
             </button>
             <button
               type="button"
               onClick={onOpenBannedPanel}
-              className={`${chipBase} bg-red-500/10 text-red-500 hover:bg-red-500/20`}
+              className={`${chipBase} px-2 ${chipShell} text-red-600 dark:text-red-400`}
               title="查看/管理禁赛名单"
             >
               <Ban className="h-3 w-3" aria-hidden="true" />
-              禁赛 {allBannedPets.length}
+              禁赛 <span className="tabular-nums">{allBannedPets.length}</span>
             </button>
           </div>
         </div>
 
-        {/* 排序 */}
-        <div className={`${groupRow} relative border-t border-[var(--color-border)]/70 pt-2`}>
-          <span className={groupLabel} aria-hidden="true">
-            <SortIcon className="h-3 w-3" />
+        {/* 排序：按种族值，下拉选择字段 */}
+        <div className={`${groupRow} relative`}>
+          <span className={rowLabel} aria-hidden="true">
             排序
           </span>
           <button
@@ -338,7 +354,7 @@ export default function DatabaseSidebar({
             onClick={() => setSortMenuOpen((open) => !open)}
             aria-haspopup="listbox"
             aria-expanded={sortMenuOpen}
-            className={`${chipBase} relative z-30 min-w-0 max-w-full ${statSort ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]' : chipIdle}`}
+            className={`${statSort ? chipSoftActive : chipIdle} relative z-30 min-w-0 max-w-full`}
             title="按种族值排序"
           >
             <ArrowDownUp className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
@@ -364,10 +380,11 @@ export default function DatabaseSidebar({
                 aria-hidden="true"
                 onClick={() => setSortMenuOpen(false)}
               />
+              {/* 下拉浮层：唯一保留投影的地方 */}
               <div
                 role="listbox"
                 aria-label="种族值排序方式"
-                className="absolute right-0 top-full z-30 mt-1 w-36 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-1 shadow-[var(--shadow-pop)] backdrop-blur-xl"
+                className="absolute right-0 top-full z-30 mt-1 w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-1 shadow-[var(--shadow-pop)]"
               >
                 {statSortKeys.map((key) => {
                   const active = statSort?.key === key;
@@ -378,11 +395,7 @@ export default function DatabaseSidebar({
                       role="option"
                       aria-selected={active}
                       onClick={() => chooseSort(key)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
-                        active
-                          ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
-                          : 'text-[var(--color-foreground)] hover:bg-[var(--color-muted)]'
-                      }`}
+                      className={`${menuItem} justify-between ${active ? menuItemActive : menuItemIdle}`}
                     >
                       <span>{statSortLabels[key]}</span>
                       {active &&
@@ -403,11 +416,7 @@ export default function DatabaseSidebar({
                     onStatSortChange(null);
                     setSortMenuOpen(false);
                   }}
-                  className={`flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
-                    !statSort
-                      ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
-                      : 'text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)]'
-                  }`}
+                  className={`${menuItem} ${!statSort ? menuItemActive : menuItemIdle}`}
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                   默认排序
@@ -418,25 +427,26 @@ export default function DatabaseSidebar({
         </div>
       </div>
 
-      {/* 宠物列表 */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5" aria-label="宠物列表">
+      {/* 宠物列表：侧栏内滚动 */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5" aria-label="宠物列表">
         {(
           isSearching && !hasSearchResults
         ) || (
           statSort && sortedPets && sortedPets.length === 0
         ) ? (
-          <div className="py-12 text-center text-sm text-[var(--color-muted-foreground)]">
-            <Search className="mx-auto mb-3 h-8 w-8 opacity-50" aria-hidden="true" />
-            <p>未找到匹配的宠物</p>
+          <div className="py-10 text-center text-[var(--color-muted-foreground)]">
+            <Search className="mx-auto mb-2 h-6 w-6 opacity-50" aria-hidden="true" />
+            <p className="text-[13px]">未找到匹配的宠物</p>
             <p className="mt-1 text-xs">请尝试其他关键词</p>
           </div>
         ) : statSort && sortedPets && displayedSortedPets ? (
           <div className="space-y-2">
-            <div className="sticky top-0 z-20 flex items-center gap-2 rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-card)]/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
-              <SortIcon className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
-              <span className="truncate text-[11px] font-medium text-[var(--color-foreground)]">
+            {/* 排序说明条：吸顶的单行，说明当前排序与数量 */}
+            <div className="sticky top-0 z-20 flex h-7 items-center gap-1.5 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-2">
+              <ArrowDownUp className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary-ink)]" aria-hidden="true" />
+              <span className="truncate text-[11px] text-[var(--color-foreground)]">
                 按 {statSortLabels[statSort.key]} {statSort.direction === 'desc' ? '降序' : '升序'}
-                <span className="ml-1 font-normal tabular-nums text-[var(--color-muted-foreground)]">· {displayedSortedPets.length} 只</span>
+                <span className="ml-1 tabular-nums text-[var(--color-muted-foreground)]">· {displayedSortedPets.length} 只</span>
               </span>
               <div className="ml-auto flex flex-shrink-0 items-center gap-1">
                 {sortedHiddenCount > 0 && !isSearching && (
@@ -445,14 +455,15 @@ export default function DatabaseSidebar({
                     onClick={() => onShowHiddenPetsChange(!showHiddenPets)}
                     title={showHiddenPets ? '收起隐藏宠物' : '显示隐藏宠物'}
                     aria-pressed={showHiddenPets}
-                    className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                    className={textLink}
                   >
                     {showHiddenPets ? (
-                      <EyeOff className="h-3 w-3" aria-hidden="true" />
+                      '收起隐藏'
                     ) : (
-                      <Eye className="h-3 w-3" aria-hidden="true" />
+                      <>
+                        隐藏 <span className="tabular-nums">{sortedHiddenCount}</span>
+                      </>
                     )}
-                    {showHiddenPets ? '收起隐藏' : `隐藏 ${sortedHiddenCount}`}
                   </button>
                 )}
                 <button
@@ -460,26 +471,22 @@ export default function DatabaseSidebar({
                   onClick={() => onStatSortChange(null)}
                   title="清除排序"
                   aria-label="清除排序"
-                  className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                  className={iconButton}
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               </div>
             </div>
             {displayedSortedPets.length === 0 ? (
               <div className="py-10 text-center text-xs text-[var(--color-muted-foreground)]">
                 <p>匹配的 {sortedPets.length} 只宠物都在隐藏宠物中</p>
-                <button
-                  type="button"
-                  onClick={() => onShowHiddenPetsChange(true)}
-                  className="mt-2 inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
-                >
-                  <Eye className="h-3 w-3" aria-hidden="true" />
+                <button type="button" onClick={() => onShowHiddenPetsChange(true)} className={`mt-2 ${secondaryButton}`}>
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   展开隐藏宠物
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
+              <div className={gridCols}>
                 {displayedSortedPets.map((pet) => renderRow(pet, isPetHidden(pet.id)))}
               </div>
             )}
@@ -496,13 +503,14 @@ export default function DatabaseSidebar({
               const groupColor = getMagicColor(magic);
               return (
                 <section key={magic} aria-label={`${magic} 魔力宠物`}>
-                  <div className="sticky top-0 z-20 flex items-center gap-2 rounded-lg bg-[var(--color-card)]/95 px-2 py-2 backdrop-blur-sm">
+                  {/* 分组标题：吸顶的一行；负外边距让纸面底与发丝线铺满列表内边距，滚动时内容从线下方穿过 */}
+                  <div className="sticky top-0 z-20 -mx-1.5 flex h-6 items-center gap-1.5 border-b border-[var(--color-border)] bg-[var(--color-card)] px-2 text-[11px]">
                     <span
-                      className={`h-2 w-2 rounded-full ${groupColor.bg}`}
+                      className={`h-2 w-2 flex-shrink-0 rounded-[2px] ${groupColor.bg}`}
                       aria-hidden="true"
                     />
-                    <h3 className={`text-xs font-bold ${groupColor.text}`}>{magic} 魔力</h3>
-                    <span className="rounded-full bg-[var(--color-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted-foreground)]">
+                    <h3 className="font-semibold text-[var(--color-foreground)]">{magic} 魔力</h3>
+                    <span className="tabular-nums text-[var(--color-muted-foreground)]">
                       {visiblePets.length}
                     </span>
                     {magic === 1 && hiddenMagicPets.length > 0 && (
@@ -510,18 +518,19 @@ export default function DatabaseSidebar({
                         type="button"
                         onClick={() => onShowHiddenPetsChange(!showHiddenPets)}
                         aria-expanded={showHiddenPets}
-                        className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+                        className={`${textLink} ml-auto`}
                       >
                         {showHiddenPets ? (
-                          <EyeOff className="h-3 w-3" aria-hidden="true" />
+                          '收起隐藏宠物'
                         ) : (
-                          <Eye className="h-3 w-3" aria-hidden="true" />
+                          <>
+                            展开隐藏 (<span className="tabular-nums">{hiddenMagicPets.length}</span>)
+                          </>
                         )}
-                        {showHiddenPets ? '收起隐藏宠物' : `展开隐藏 (${hiddenMagicPets.length})`}
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
+                  <div className={gridCols}>
                     {visiblePets.map((pet) => renderRow(pet, isPetHidden(pet.id)))}
                     {magic === 1 && showHiddenPets && hiddenMagicPets.map((pet) => renderRow(pet, true))}
                   </div>

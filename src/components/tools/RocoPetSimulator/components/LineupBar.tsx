@@ -10,7 +10,6 @@ import {
   Trash2,
   TriangleAlert,
   UserPlus,
-  Users,
   X,
 } from 'lucide-react';
 import { getPetById, skinPets } from '@/data/rocoPets';
@@ -41,8 +40,15 @@ interface LineupBarProps {
   onDragEnd: () => void;
 }
 
+// 统一的操作按钮外形：h-7、小圆角、发丝边框；底色与文字色由各按钮自行指定，避免同名工具类互相覆盖
 const buttonBase =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all duration-200 hover:brightness-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 disabled:opacity-50';
+  'inline-flex h-7 items-center justify-center gap-1 rounded border px-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 disabled:opacity-50';
+// 常规态：纸面底 + 墨色字，悬停换浅底
+const buttonIdle = `${buttonBase} border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)]`;
+// 开启态（显示外观）：主题色边框 + 浅底 + 墨色主题字
+const buttonOn = `${buttonBase} border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary-ink)]`;
+// 危险操作（清空）：仅文字为红色
+const buttonDanger = `${buttonBase} border-[var(--color-border)] bg-[var(--color-card)] text-red-600 hover:bg-[var(--color-muted)] dark:text-red-400`;
 
 export default function LineupBar({
   isDark,
@@ -73,55 +79,44 @@ export default function LineupBar({
   return (
     <section
       aria-label="当前阵容"
-      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/85 p-4 backdrop-blur-xl shadow-[var(--shadow-card)] transition-colors"
+      className="rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2"
     >
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
-        {/* 标题 + 魔力值 */}
-        <div className="flex flex-shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
-              <Users className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h3 className="flex items-center gap-2 whitespace-nowrap text-sm font-bold text-[var(--color-foreground)]">
-                当前阵容
-                <span className="inline-flex h-5 min-w-[34px] items-center justify-center rounded-full bg-[var(--color-primary-soft)] px-1.5 text-[11px] font-bold text-[var(--color-primary)]">
-                  {lineup.length}/6
-                </span>
-              </h3>
-              <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">组建你的 6 只出战宠物</p>
-            </div>
-          </div>
+      {/* 单行工具条：标题 → 总魔力 → 6 个槽位（占满剩余宽度）→ 操作按钮（窄屏整体换行；sm 以下槽位独占一行） */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h3 className="flex-shrink-0 whitespace-nowrap text-[13px] font-semibold text-[var(--color-foreground)]">
+          阵容 <span className="tabular-nums text-[var(--color-muted-foreground)]">{lineup.length}/6</span>
+        </h3>
 
-          <div className="w-full min-w-[136px] sm:w-32">
-            <div className="mb-1.5 flex items-center justify-between text-[11px]">
-              <span className="text-[var(--color-muted-foreground)]">总魔力</span>
-              <span className={`font-bold tabular-nums ${overLimit ? 'text-red-500' : 'text-[var(--color-primary)]'}`}>
-                {totalMagic}/16
-              </span>
-            </div>
+        {/* 总魔力：标签 + 数值 + 细进度条（超限时数值与填充条转红） */}
+        <div className="flex flex-shrink-0 items-center gap-1.5">
+          <span className="text-xs text-[var(--color-muted-foreground)]">总魔力</span>
+          <span
+            className={`text-xs font-bold tabular-nums ${
+              overLimit ? 'text-red-600 dark:text-red-400' : 'text-[var(--color-foreground)]'
+            }`}
+          >
+            {totalMagic}/16
+          </span>
+          <div
+            role="progressbar"
+            aria-label="总魔力"
+            aria-valuenow={totalMagic}
+            aria-valuemin={0}
+            aria-valuemax={16}
+            className="h-1 w-20 overflow-hidden rounded-sm bg-[var(--color-muted)]"
+          >
             <div
-              role="progressbar"
-              aria-label="总魔力"
-              aria-valuenow={totalMagic}
-              aria-valuemin={0}
-              aria-valuemax={16}
-              className="h-1.5 overflow-hidden rounded-full bg-[var(--color-muted)]"
-            >
-              <div
-                className={`h-full rounded-full transition-[width] duration-500 ease-out ${
-                  overLimit
-                    ? 'bg-gradient-to-r from-red-400 to-red-600'
-                    : 'bg-gradient-to-r from-green-400 to-emerald-500'
-                }`}
-                style={{ width: `${magicPercent}%` }}
-              />
-            </div>
+              className={`h-full ${overLimit ? 'bg-red-500' : 'bg-[var(--color-primary)]'}`}
+              style={{ width: `${magicPercent}%` }}
+            />
           </div>
         </div>
 
-        {/* 6 个阵容槽位 */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" aria-label="阵容槽位">
+        {/* 6 个阵容槽位：40×40，可拖拽排序，悬停显示移除 */}
+        <div
+          className="flex w-full flex-none flex-wrap items-center gap-1.5 sm:min-w-0 sm:w-auto sm:flex-1"
+          aria-label="阵容槽位"
+        >
           {Array.from({ length: 6 }).map((_, index) => {
             const petId = lineup[index];
             if (petId === undefined) {
@@ -129,12 +124,11 @@ export default function LineupBar({
                 <div
                   key={`empty-${index}`}
                   aria-label={`空槽位 ${index + 1}`}
-                  className="group flex h-[52px] w-[52px] flex-shrink-0 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--color-border)] transition-all duration-200 hover:border-[var(--color-primary)]/60 hover:bg-[var(--color-primary-soft)]/40"
+                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded border border-dashed border-[var(--color-border-strong)]"
                 >
-                  <span className="text-[10px] font-medium text-[var(--color-muted-foreground)] transition-colors group-hover:text-[var(--color-primary)]">
+                  <span className="text-[10px] tabular-nums text-[var(--color-muted-foreground)]">
                     {index + 1}
                   </span>
-                  <Plus className="mt-0.5 h-3 w-3 text-[var(--color-muted-foreground)] opacity-50 transition-opacity group-hover:opacity-100 group-hover:text-[var(--color-primary)]" aria-hidden="true" />
                 </div>
               );
             }
@@ -176,9 +170,9 @@ export default function LineupBar({
                     onLineupCardClick(pet.id);
                   }
                 }}
-                className={`group relative h-[52px] w-[52px] flex-shrink-0 cursor-grab rounded-xl transition-all duration-200 hover:z-10 hover:-translate-y-0.5 hover:scale-105 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/50 ${
+                className={`group relative h-10 w-10 flex-shrink-0 cursor-grab rounded transition-colors duration-150 hover:z-10 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
                   isDragged ? 'opacity-40' : ''
-                } ${isDragOver ? 'ring-2 ring-[var(--color-primary)] ring-offset-2 ring-offset-[var(--color-card)]' : ''}`}
+                } ${isDragOver ? 'ring-2 ring-[var(--color-primary)]' : ''}`}
               >
                 <img
                   src={imageUrl}
@@ -188,15 +182,17 @@ export default function LineupBar({
                     const img = e.currentTarget;
                     if (img.src !== localUrl) img.src = localUrl;
                   }}
-                  className={`h-[52px] w-[52px] rounded-xl object-cover shadow-sm ring-2 ring-inset ${color.border}`}
+                  className={`h-10 w-10 rounded border object-cover ${color.border}`}
                 />
+                {/* 魔力角标：右上角的方形小标 */}
                 <span
-                  className={`absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-0.5 text-[11px] font-bold shadow-sm ${color.bg} ${color.badge}`}
+                  className={`absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-sm px-0.5 text-[10px] font-bold leading-none tabular-nums ${color.bg} ${color.badge}`}
                 >
                   {pet.magic}
                 </span>
+                {/* 血脉标记 */}
                 {selectedTalentId !== undefined && selectedTalentId !== 0 && (
-                  <span className="absolute -bottom-1 -left-1 flex h-[18px] w-[18px] items-center justify-center overflow-hidden rounded-full border border-orange-400 bg-[var(--color-card)] shadow-sm">
+                  <span className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center overflow-hidden rounded-sm border border-orange-400 bg-[var(--color-card)]">
                     <img
                       src={getTalentIconUrl(selectedTalentId)}
                       alt="血脉"
@@ -206,55 +202,33 @@ export default function LineupBar({
                         const talentLocal = localTalentIcon(selectedTalentId);
                         if (img.src !== talentLocal) img.src = talentLocal;
                       }}
-                      className="h-3.5 w-3.5 rounded-full"
+                      className="h-3 w-3 rounded-[2px]"
                     />
                   </span>
                 )}
+                {/* 悬停遮罩：提示点击移除 */}
                 <span
                   aria-hidden="true"
-                  className="absolute inset-0 flex items-center justify-center rounded-xl bg-slate-950/45 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                  className="absolute inset-0 flex items-center justify-center rounded bg-slate-950/50 opacity-0 group-hover:opacity-100"
                 >
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow-md">
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </span>
+                  <X className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                 </span>
               </div>
             );
           })}
-          {lineup.length === 0 && (
-            <p className="w-full pt-1 text-[11px] text-[var(--color-muted-foreground)]">
-              从左侧宠物列表添加，或使用「批量添加」快速组建阵容
-            </p>
-          )}
         </div>
 
-        {/* 操作按钮 */}
-        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenExpanded}
-            className={`${buttonBase} bg-[var(--color-primary)] text-[var(--color-primary-foreground)] shadow-[var(--shadow-glow)]`}
-            title="放大查看阵容"
-          >
+        {/* 操作按钮：贴右对齐，放不下时整体换到下一行，窄屏时组内自行折行 */}
+        <div className="ml-auto flex max-w-full flex-shrink-0 flex-wrap items-center gap-1.5">
+          <button type="button" onClick={onOpenExpanded} className={buttonIdle} title="放大查看阵容">
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             放大
           </button>
-          <button
-            type="button"
-            onClick={onOpenBatchLineup}
-            className={`${buttonBase} border border-green-500/20 bg-green-500/10 text-green-700 hover:bg-green-500/15 dark:text-green-400`}
-            title="批量添加阵容"
-          >
+          <button type="button" onClick={onOpenBatchLineup} className={buttonIdle} title="批量添加阵容">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             批量添加
           </button>
-          <span className="hidden h-5 w-px bg-[var(--color-border)] xl:block" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={onOpenCustomPet}
-            className={`${buttonBase} bg-[var(--color-muted)] text-[var(--color-foreground)] hover:bg-[var(--color-accent)]/15`}
-            title="添加自定义宠物"
-          >
+          <button type="button" onClick={onOpenCustomPet} className={buttonIdle} title="添加自定义宠物">
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             自定义
           </button>
@@ -262,41 +236,28 @@ export default function LineupBar({
             type="button"
             onClick={onToggleShowSkinButton}
             aria-pressed={showSkinButton}
-            className={`${buttonBase} ${
-              showSkinButton
-                ? 'border border-amber-500/25 bg-amber-500/15 text-amber-700 dark:text-amber-400'
-                : 'bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)]/15 hover:text-[var(--color-foreground)]'
-            }`}
+            className={showSkinButton ? buttonOn : buttonIdle}
             title="在列表中显示外观切换按钮"
           >
             <Palette className="h-3.5 w-3.5" aria-hidden="true" />
             {showSkinButton ? '隐藏外观' : '显示外观'}
           </button>
-          <button
-            type="button"
-            onClick={onOpenRules}
-            className={`${buttonBase} bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-accent)]/15 hover:text-[var(--color-foreground)]`}
-            title="查看互斥规则"
-          >
+          <button type="button" onClick={onOpenRules} className={buttonIdle} title="查看互斥规则">
             <Info className="h-3.5 w-3.5" aria-hidden="true" />
             互斥规则
           </button>
-          <button
-            type="button"
-            onClick={onClearLineup}
-            className={`${buttonBase} border border-red-500/20 bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400`}
-            title="清空阵容"
-          >
+          <button type="button" onClick={onClearLineup} className={buttonDanger} title="清空阵容">
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             清空
           </button>
         </div>
       </div>
 
+      {/* 超限提示：仅用红色文字表达 */}
       {overLimit && (
         <p
           role="status"
-          className="mt-3 flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400"
+          className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400"
         >
           <TriangleAlert className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
           魔力值超限（上限 16）

@@ -106,5 +106,5 @@ export function usePetFilters({
     return Object.values(filteredPetsByMagic).some(list => list.length > 0);
   }, [filteredPetsByMagic, sortedPets]);
 
-  return { filteredPetsByMagic, sortedPets, hasSearchResults };
+  return { filteredPetsByMagic, sortedPets, hasSearchResults, debouncedSearchQuery };
 }

@@ -11,6 +11,7 @@
 import { miniSkillAnalyses } from './rocoMiniSkillAnalyses';
 import { mergedSkillAnalyses } from './rocoMergedSkillAnalyses';
 import { extraSkillAnalyses } from './rocoExtraSkillAnalyses';
+import { petBloodlineAnalyses } from './rocoPetBloodlines';
 
 export interface PetForumLink {
   /** 本地资料卡图片路径 */
@@ -327,16 +328,38 @@ export function getPetForumLink(petId: number): PetForumLink | undefined {
 /** 技能解析来源：forum = 官方论坛解析帖，miniapp = Roco攻略小程序技能库，merged = 论坛解析 + 小程序技能库合并 */
 export type PetAnalysisSource = 'forum' | 'miniapp' | 'merged';
 
-/** 获取某只宠物的技能解析正文（优先完整合并版本，缺失时回退到论坛解析或小程序技能库） */
+/** 解析正文中是否已含血脉段落（论坛解析自带「血脉：xxx」或「双血脉共有效果」） */
+const BLOODLINE_HEADING_RE = /^(血脉[：:]|双血脉共有效果)/m;
+
+/** 技能标题行（与 analysis.ts 的 SKILL_HEADER_RE 一致，用于定位血脉段落的插入位置） */
+const SKILL_HEADER_LINE_RE = /^\S+\s+\S*(?:物理|魔法|变化)\s+(?:(?:威力|物理)\s*)?\d*\s*PP\s*\d+\s*先手值\s*\d+.*$/m;
+
+/**
+ * 小程序技能库只含技能、不含血脉：解析正文缺少血脉段落时，
+ * 用小程序宠物资料里的血脉段落补齐，插在被动特性等基础信息之后、第一个技能之前，
+ * 保证 parsePetAnalysis 把「被动特性」归入 intro、把「血脉：xxx」归入 talents。
+ */
+function withPetBloodlines(petId: number, text: string): string {
+  const extra = petBloodlineAnalyses[petId];
+  if (!extra || BLOODLINE_HEADING_RE.test(text)) return text;
+  const match = text.match(SKILL_HEADER_LINE_RE);
+  if (!match || match.index === undefined) return `${text}\n\n${extra}`;
+  const before = text.slice(0, match.index).replace(/\s+$/, '');
+  const after = text.slice(match.index);
+  return `${before}\n\n${extra}\n\n${after}`;
+}
+
+/** 获取某只宠物的技能解析正文（优先完整合并版本，缺失时回退到论坛解析或小程序技能库；缺血脉时按小程序资料补齐） */
 export function getPetAnalysisText(petId: number): string | undefined {
-  if (mergedSkillAnalyses[petId]) return mergedSkillAnalyses[petId];
-  if (extraSkillAnalyses[petId]) return extraSkillAnalyses[petId];
+  if (mergedSkillAnalyses[petId]) return withPetBloodlines(petId, mergedSkillAnalyses[petId]);
+  if (extraSkillAnalyses[petId]) return withPetBloodlines(petId, extraSkillAnalyses[petId]);
   const link = petForumLinks[petId];
   if (link && link.analysisPostId) {
     const text = forumAnalyses[link.analysisPostId];
-    if (text) return text;
+    if (text) return withPetBloodlines(petId, text);
   }
-  return miniSkillAnalyses[petId];
+  const miniText = miniSkillAnalyses[petId];
+  return miniText ? withPetBloodlines(petId, miniText) : undefined;
 }
 
 /** 获取某只宠物的技能解析来源 */

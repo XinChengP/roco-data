@@ -3421,3 +3421,39 @@ export const petAttributes: Record<number, PetAttribute[]> = {
 export function getPetAttributes(petId: number): PetAttribute[] {
   return petAttributes[petId] ?? [];
 }
+
+/** 异常状态的固定展示顺序（控制类在前，掉血类在后） */
+const STATUS_ORDER = ['睡眠', '沉睡', '冰冻', '恐惧', '麻醉', '麻痹', '迷惑', '混乱', '束缚', '烧伤', '寄生', '中毒', '剧毒', '诅咒'];
+
+/**
+ * 系别固有的被动免疫（属性自带，与宠物自身的专属被动无关）。
+ * 依据：小程序宠物资料的免疫异常字段——单系且无专属被动的宠物中，
+ *       仅火 / 冰 / 草 / 毒 / 机械（含神火 / 神草）系自带免疫，其余系别均为无。
+ */
+export const ATTRIBUTE_INNATE_IMMUNITIES: Partial<Record<PetAttribute, string[]>> = {
+  火: ['烧伤'],
+  神火: ['烧伤'],
+  冰: ['冰冻'],
+  草: ['寄生'],
+  神草: ['寄生'],
+  毒: ['中毒', '剧毒'],
+  机械: ['中毒', '剧毒'],
+};
+
+/** 按异常状态固定顺序排列（未知项排在最后，并保持原有相对顺序） */
+export function sortStatuses(statuses: string[]): string[] {
+  return [...statuses].sort((a, b) => {
+    const indexA = STATUS_ORDER.indexOf(a);
+    const indexB = STATUS_ORDER.indexOf(b);
+    return (indexA === -1 ? STATUS_ORDER.length : indexA) - (indexB === -1 ? STATUS_ORDER.length : indexB);
+  });
+}
+
+/** 获取若干系别自带的被动免疫（去重，按异常状态固定顺序排列） */
+export function getAttributeInnateImmunities(attributes: PetAttribute[]): string[] {
+  const result = new Set<string>();
+  for (const attribute of attributes) {
+    for (const status of ATTRIBUTE_INNATE_IMMUNITIES[attribute] ?? []) result.add(status);
+  }
+  return sortStatuses([...result]);
+}

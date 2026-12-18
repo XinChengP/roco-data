@@ -28,15 +28,18 @@ export default function BannedModal({
   onRemoveBan,
   onClose,
 }: BannedModalProps) {
-  const actionButtonClass = 'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white transition-colors';
+  // 标题栏次级按钮：发丝边框 + 纸面底 + 墨色字；危险动作只把文字设为语义红
+  const actionButtonClass =
+    'inline-flex h-7 items-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 text-xs font-medium text-[var(--color-foreground)] transition-colors duration-150 hover:bg-[var(--color-muted)]';
 
   return (
     <Modal
       open
       onClose={onClose}
+      className="roco-scope rounded-lg!"
       title={
         <>
-          禁赛名单 <span className="text-red-500">({allBannedPets.length})</span>
+          禁赛名单 <span className="tabular-nums text-red-600 dark:text-red-400">({allBannedPets.length})</span>
         </>
       }
       description="管理禁赛宠物，官方禁赛与手动禁赛均可在下方移出"
@@ -48,17 +51,18 @@ export default function BannedModal({
             <button
               type="button"
               onClick={onRestoreOfficialBans}
-              className={`${actionButtonClass} bg-[var(--color-primary)] hover:opacity-90`}
+              className={actionButtonClass}
               title={`恢复官方每周禁赛（已移除 ${excludedOfficialBansCount} 个）`}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               恢复官方
             </button>
           )}
+          {/* 本弹窗唯一的实心主按钮 */}
           <button
             type="button"
             onClick={onOpenBatchBan}
-            className={`${actionButtonClass} bg-green-500 hover:bg-green-600`}
+            className="inline-flex h-8 items-center gap-1 rounded bg-[var(--color-primary)] px-2.5 text-xs font-semibold text-[var(--color-primary-foreground)] transition-colors duration-150 hover:opacity-90"
           >
             <ListPlus className="h-3.5 w-3.5" aria-hidden="true" />
             批量添加
@@ -66,7 +70,7 @@ export default function BannedModal({
           <button
             type="button"
             onClick={onClearBanned}
-            className={`${actionButtonClass} bg-red-500 hover:bg-red-600`}
+            className={`${actionButtonClass} text-red-600 dark:text-red-400`}
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             清空
@@ -78,7 +82,7 @@ export default function BannedModal({
           href="https://roco.qq.com/webplat/info/news_version3/397/11016/11018/m8583/list_1.shtml"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-[var(--color-primary)] underline transition-colors hover:text-[var(--color-accent)] hover:no-underline"
+          className="inline-flex items-center gap-1 text-xs text-[var(--color-primary-ink)] underline transition-colors duration-150 hover:text-[var(--color-foreground)] hover:no-underline"
         >
           查看官方每周更新
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -86,9 +90,9 @@ export default function BannedModal({
       }
     >
       {allBannedPets.length === 0 ? (
-        <p className="py-10 text-center text-sm text-[var(--color-muted-foreground)]">暂无禁赛宠物</p>
+        <p className="py-10 text-center text-[13px] text-[var(--color-muted-foreground)]">暂无禁赛宠物</p>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4">
           {allBannedPets.map(petId => {
             const pet = getPetById(petId);
             if (!pet) return null;
@@ -98,8 +102,9 @@ export default function BannedModal({
             return (
               <div
                 key={petId}
-                className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)]/30 p-2"
+                className="flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-1.5"
               >
+                {/* 头像：小圆角 + 1px 语义红描边表示“禁赛中” */}
                 <img
                   src={getPetIconUrl(imageId)}
                   alt={pet.name}
@@ -107,18 +112,18 @@ export default function BannedModal({
                     const img = e.currentTarget;
                     if (img.src !== localUrl) img.src = localUrl;
                   }}
-                  className="h-9 w-9 flex-shrink-0 rounded-md border-2 border-red-400/60 object-cover"
+                  className="h-9 w-9 flex-shrink-0 rounded-md border border-red-400 object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-[var(--color-foreground)]">{pet.name}</div>
-                  <div className="text-[10px] text-[var(--color-muted-foreground)]">
-                    #{pet.id}{isOfficial ? ' · 官方' : ' · 手动'}
+                  <div className="truncate text-[13px] font-medium text-[var(--color-foreground)]">{pet.name}</div>
+                  <div className="text-[11px] text-[var(--color-muted-foreground)]">
+                    <span className="tabular-nums">#{pet.id}</span>{isOfficial ? ' · 官方' : ' · 手动'}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onRemoveBan(petId)}
-                  className="flex flex-shrink-0 items-center gap-0.5 rounded bg-red-500/10 px-1.5 py-1 text-[11px] text-red-500 transition-colors hover:bg-red-500/20"
+                  className="flex h-6 flex-shrink-0 items-center gap-0.5 rounded border border-[var(--color-border)] bg-[var(--color-card)] px-1.5 text-[11px] text-red-600 transition-colors duration-150 hover:bg-[var(--color-muted)] dark:text-red-400"
                   title="移出禁赛"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />

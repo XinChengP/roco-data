@@ -28,12 +28,13 @@ export default function SkinModal({
     <Modal
       open
       onClose={onClose}
+      className="roco-scope rounded-lg!"
       title="选择外观"
       description={pet ? `为「${pet.name}」挑选参赛外观` : undefined}
       icon={<Palette className="h-5 w-5" aria-hidden="true" />}
       size="lg"
     >
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 gap-2">
         {skinPets[petId]?.map((skinName, index) => {
           if (!pet) return null;
           const isSelected = (selectedSkinIndex || 0) === index;
@@ -53,27 +54,35 @@ export default function SkinModal({
           };
 
           return (
+            // 选项卡片：发丝线 + 纸面底；选中态 = 1px 主题色边框 + 浅底（无位移/光晕）
             <button
               key={index}
               type="button"
               onClick={() => onSelectSkin(petId, index)}
               aria-pressed={isSelected}
-              className={`relative flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all duration-200 hover:-translate-y-0.5 ${
+              className={`relative flex flex-col items-center gap-1.5 rounded-md border px-3 py-2.5 transition-colors duration-150 ${
                 isSelected
-                  ? 'border-green-500 bg-green-500/10 shadow-[var(--shadow-glow)]'
-                  : 'border-[var(--color-border)] hover:border-[var(--color-primary)] hover:bg-[var(--color-accent)]/10'
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-card)] hover:bg-[var(--color-muted)]'
               }`}
             >
               <img
                 src={networkUrl}
                 alt={skinName}
                 onError={handleImageError}
-                className="h-16 w-16 rounded-lg object-cover"
+                className="h-14 w-14 rounded-md object-cover"
               />
-              <span className="text-center text-sm text-[var(--color-foreground)]">{skinName}</span>
+              <span
+                className={`text-center text-[13px] ${
+                  isSelected ? 'font-medium text-[var(--color-primary-ink)]' : 'text-[var(--color-foreground)]'
+                }`}
+              >
+                {skinName}
+              </span>
               {isSelected && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white shadow-md">
-                  <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                // 选中角标：方形小标 + 实心主题色（选中态色块）
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-sm bg-[var(--color-primary)] text-[var(--color-primary-foreground)]">
+                  <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
                 </span>
               )}
             </button>

@@ -27,31 +27,33 @@ export default function BatchActionPanel({
   onMarkUnowned,
   onExit,
 }: BatchActionPanelProps) {
+  // 描边按钮：发丝边框 + 纸面底 + 墨色字，悬停浅底
+  const buttonClass =
+    'inline-flex items-center justify-center gap-1 rounded border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-foreground)] transition-colors duration-150 hover:bg-[var(--color-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40';
+
   return (
-    /* 批量操作栏 - 可拖拽，悬浮在页面上 */
+    /* 批量操作栏 - 可拖拽，不透明纸面悬浮在页面上（无玻璃模糊） */
     <motion.div
-      initial={{ scale: 0.8, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      exit={{ scale: 0.8, opacity: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
       }}
       onMouseDown={onMouseDown}
-      className={`fixed z-[10003] w-[232px] rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]/90 p-3 shadow-[var(--shadow-pop)] backdrop-blur-xl transition-shadow ${
-        isDragging ? 'shadow-[var(--shadow-pop)]' : ''
-      } select-none`}
+      className="fixed z-[10003] w-[232px] rounded-md border border-[var(--color-border)] bg-[var(--color-card)] p-2.5 shadow-[var(--shadow-pop)] select-none"
     >
       {/* 拖拽标题栏 - parent detects clicks via .batch-panel-header */}
       <div
-        className={`batch-panel-header mb-2.5 flex items-center justify-between rounded-lg px-1 py-1 ${
+        className={`batch-panel-header mb-2 flex items-center justify-between rounded px-1 py-1 ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
         <div className="flex items-center gap-1.5">
           <GripVertical className="h-4 w-4 text-[var(--color-muted-foreground)]" aria-hidden="true" />
-          <span className="text-xs font-semibold text-[var(--color-foreground)]">
-            已选 <span className="font-bold text-[var(--color-primary)]">{selectedCount}</span> 只
+          <span className="text-xs font-medium text-[var(--color-foreground)]">
+            已选 <span className="font-semibold tabular-nums text-[var(--color-primary-ink)]">{selectedCount}</span> 只
           </span>
         </div>
         <button
@@ -59,20 +61,20 @@ export default function BatchActionPanel({
           onClick={onExit}
           aria-label="退出批量模式"
           title="退出批量模式"
-          className="flex h-6 w-6 items-center justify-center rounded-lg text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+          className="flex h-6 w-6 items-center justify-center rounded text-[var(--color-muted-foreground)] transition-colors duration-150 hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="mb-2.5 h-px bg-[var(--color-border)]" aria-hidden="true" />
+      <div className="mb-2 h-px bg-[var(--color-border)]" aria-hidden="true" />
 
-      {/* 快捷操作 - 全选/清空使用主题次要色 */}
-      <div className="mb-2.5 flex items-center gap-2">
+      {/* 快捷操作 - 次级描边按钮 */}
+      <div className="mb-1.5 flex items-center gap-1.5">
         <button
           type="button"
           onClick={onSelectAll}
-          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-muted)] text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-accent)]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+          className={`${buttonClass} h-7 flex-1 px-2 text-xs font-medium`}
         >
           <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
           全选
@@ -80,29 +82,29 @@ export default function BatchActionPanel({
         <button
           type="button"
           onClick={onClearSelection}
-          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-muted)] text-[11px] font-semibold text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-accent)]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+          className={`${buttonClass} h-7 flex-1 px-2 text-xs font-medium`}
         >
           <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
           清空
         </button>
       </div>
 
-      {/* 主要操作按钮 */}
-      <div className="flex flex-col gap-2">
+      {/* 主要操作按钮 - 同为描边样式，语义只落在图标颜色上 */}
+      <div className="flex flex-col gap-1.5">
         <button
           type="button"
           onClick={onMarkOwned}
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-green-500/20 bg-green-500/10 text-xs font-semibold text-green-700 transition-all duration-200 hover:bg-green-500/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/40 dark:text-green-400"
+          className={`${buttonClass} h-8 w-full px-2 text-xs font-medium`}
         >
-          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" aria-hidden="true" />
           标记为已拥有
         </button>
         <button
           type="button"
           onClick={onMarkUnowned}
-          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 text-xs font-semibold text-red-600 transition-all duration-200 hover:bg-red-500/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 dark:text-red-400"
+          className={`${buttonClass} h-8 w-full px-2 text-xs font-medium`}
         >
-          <CircleX className="h-3.5 w-3.5" aria-hidden="true" />
+          <CircleX className="h-3.5 w-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
           标记为未拥有
         </button>
       </div>
