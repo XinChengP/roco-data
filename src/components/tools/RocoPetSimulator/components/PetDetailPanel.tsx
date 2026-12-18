@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   BadgeX,
   BookOpen,
+  Calculator,
   Check,
   ExternalLink,
   ImageOff,
@@ -27,6 +28,7 @@ import { getPetStats } from '@/data/rocoPetStats';
 import { parsePetAnalysis, type ParsedAnalysis, type ParsedSkill } from '../analysis';
 import { getPetAttributes } from '@/data/rocoPetAttributes';
 import { getPetIconUrl, getTalentIconUrl, getAttributeIconUrl, getSkillAttribute } from '../petAssets';
+import StatsCalculatorModal from './StatsCalculatorModal';
 import type { ContextMenuContext, MagicColorSet, PetDetailTab } from '../types';
 
 interface PetDetailPanelProps {
@@ -135,6 +137,15 @@ function SkillCard({
   searchQuery?: string;
 }) {
   const attribute = getSkillAttribute(skill.category);
+  const skillType = skill.category.match(/(物理|魔法|变化)$/)?.[1] ?? null;
+  const attrPart = skill.category.replace(/(物理|魔法|变化)$/, '').trim();
+  const attributeLabel = attribute ? `${attribute}系` : attrPart || skill.category;
+  const skillTypeClass =
+    skillType === '物理'
+      ? 'border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+      : skillType === '魔法'
+        ? 'border-violet-500/20 bg-violet-500/10 text-violet-600 dark:text-violet-400'
+        : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
   return (
     <section
       id={cardId}
@@ -158,10 +169,21 @@ function SkillCard({
           </span>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)]">
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--color-primary)]"
+            title={`技能属性：${attributeLabel}`}
+          >
             {attribute && <AttributeIcon attribute={attribute} className="-my-0.5 h-4 w-4 object-contain" />}
-            {skill.category}
+            {attributeLabel}
           </span>
+          {skillType && (
+            <span
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${skillTypeClass}`}
+              title={`技能类型：${skillType}`}
+            >
+              {skillType}
+            </span>
+          )}
           {skill.power && (
             <span className="rounded-full border border-orange-500/20 bg-orange-500/10 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">
               威力 {skill.power}
@@ -454,7 +476,7 @@ function SkillAnalysisView({
 }
 
 /** 种族值：按资料卡的朴素两行表格样式展示（精力/物攻/物防/魔攻/魔防/速度） */
-function PetStatsInline({ petId }: { petId: number }) {
+function PetStatsInline({ petId, onOpenCalc }: { petId: number; onOpenCalc: () => void }) {
   const stats = getPetStats(petId);
   if (!stats) return null;
 
@@ -484,6 +506,15 @@ function PetStatsInline({ petId }: { petId: number }) {
           </div>
         ))}
       </div>
+      <button
+        type="button"
+        onClick={onOpenCalc}
+        title="查看能力极限并计算自定义配置"
+        className="ml-auto inline-flex h-7 flex-shrink-0 items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-2 text-[11px] font-semibold text-[var(--color-primary)] transition-all duration-150 hover:bg-[var(--color-primary)]/10 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+      >
+        <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+        极限 / 计算
+      </button>
     </div>
   );
 }
@@ -511,11 +542,13 @@ export default function PetDetailPanel({
   onContextMenu,
 }: PetDetailPanelProps) {
   const [zoomed, setZoomed] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   // 切换宠物时关闭放大查看
   useEffect(() => {
     setZoomed(false);
+    setCalcOpen(false);
   }, [pet?.id]);
 
   // 定位被搜索命中的技能/血脉卡片：只在详情内容区内滚动，避免带动整页滚动
@@ -564,6 +597,7 @@ export default function PetDetailPanel({
   ];
 
   const hasSkins = skinPets[pet.id] && skinPets[pet.id].length > 1;
+  const petRaceStats = getPetStats(pet.id);
   const petTalents = getPetTalents(pet.id);
   const hasTalents = petTalents.length > 0;
   const petAttributeList = getPetAttributes(pet.id);
@@ -672,7 +706,7 @@ export default function PetDetailPanel({
 
             {/* 3. 种族值：独立分区，与元信息对齐 */}
             <div className="rounded-xl border border-[var(--color-border)]/50 bg-[var(--color-muted)]/25 px-2 py-2">
-              <PetStatsInline petId={pet.id} />
+              <PetStatsInline petId={pet.id} onOpenCalc={() => setCalcOpen(true)} />
             </div>
 
             {/* 4. 操作按钮：主要操作与状态切换分组，尺寸统一 */}
@@ -906,6 +940,17 @@ export default function PetDetailPanel({
           />
         </div>
       </Modal>
+
+      {/* 能力极限 & 计算器 */}
+      {calcOpen && petRaceStats && (
+        <StatsCalculatorModal
+          key={pet.id}
+          open={calcOpen}
+          onClose={() => setCalcOpen(false)}
+          petName={pet.name}
+          raceStats={petRaceStats}
+        />
+      )}
     </div>
   );
 }

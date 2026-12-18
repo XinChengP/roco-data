@@ -3,8 +3,7 @@
 import { localPetIcon, localTalentIcon } from '../localIcons';
 import React from 'react';
 import { Check, Minus, Palette, Plus, ShieldBan } from 'lucide-react';
-import { getPetIconUrlWithSkin, getTalentIconUrl, getAttributeIconUrl } from '../petAssets';
-import { getPetAttributes } from '@/data/rocoPetAttributes';
+import { getPetIconUrlWithSkin, getTalentIconUrl } from '../petAssets';
 import { getPetStats, getPetStatsTotal } from '@/data/rocoPetStats';
 import { skinPets, type Pet } from '@/data/rocoPets';
 import type { ContextMenuContext, MagicColorSet, StatSortKey } from '../types';
@@ -31,6 +30,15 @@ interface PetListRowProps {
   onOpenSkin: (petId: number) => void;
   onContextMenu: (e: React.MouseEvent, petId: number, context: ContextMenuContext) => void;
 }
+
+const statLabels: Record<Exclude<StatSortKey, 'total'>, string> = {
+  hp: '精力',
+  atk: '物攻',
+  def: '物防',
+  spAtk: '魔攻',
+  spDef: '魔防',
+  speed: '速度',
+};
 
 export default function PetListRow({
   pet,
@@ -67,33 +75,37 @@ export default function PetListRow({
       if (total !== undefined) statBadge = { label: '总和', value: total };
     } else {
       const stats = getPetStats(pet.id);
-      if (stats) {
-        const labels: Record<Exclude<StatSortKey, 'total'>, string> = {
-          hp: '精力',
-          atk: '物攻',
-          def: '物防',
-          spAtk: '魔攻',
-          spDef: '魔防',
-          speed: '速度',
-        };
-        statBadge = { label: labels[statSortKey], value: stats[statSortKey] };
-      }
+      if (stats) statBadge = { label: statLabels[statSortKey], value: stats[statSortKey] };
     }
   }
 
+  // 状态只保留一个优先显示的小圆点：禁赛 > 阵容 > 已拥有
+  const statusDot = isBanned
+    ? { className: 'bg-red-500', title: isOfficialBanned ? '官方每周禁赛' : '已禁赛' }
+    : inLineup
+    ? { className: 'bg-[var(--color-primary)]', title: '已在阵容' }
+    : isOwned
+    ? { className: 'bg-green-500', title: '已拥有' }
+    : null;
+
   const handleClick = () => {
-    if (isBatchMode) {
-      onToggleBatchSelect(pet.id);
-    } else {
-      onSelect(pet.id);
-    }
+    if (isBatchMode) onToggleBatchSelect(pet.id);
+    else onSelect(pet.id);
   };
+
+  const stateLabel = [
+    pet.name,
+    isHiddenPet ? '隐藏' : '',
+    isBanned ? (isOfficialBanned ? '官方禁赛' : '已禁赛') : '',
+    inLineup ? '已在阵容' : '',
+    isOwned ? '已拥有' : '',
+  ].filter(Boolean).join('，');
 
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${pet.name}，${isBatchMode ? (isBatchSelected ? '已选中，点击取消' : '点击选中') : isSelected ? '当前查看' : '点击查看详情'}`}
+      aria-label={`${stateLabel}，${isBatchMode ? (isBatchSelected ? '已选中，点击取消' : '点击选中') : '点击查看详情'}`}
       aria-pressed={isBatchMode ? isBatchSelected : undefined}
       onClick={handleClick}
       onKeyDown={(e) => {
@@ -103,165 +115,135 @@ export default function PetListRow({
         }
       }}
       onContextMenu={(e) => onContextMenu(e, pet.id, 'list')}
-      className={`group relative flex items-center gap-2 rounded-xl border px-1.5 py-1.5 transition-all duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+      className={`group relative flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 transition-all duration-150 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
         highlighted
-          ? 'border-[var(--color-primary)]/60 bg-[var(--color-primary)]/10 shadow-[var(--shadow-glow)]'
-          : 'border-transparent hover:border-[var(--color-border)] hover:bg-[var(--color-muted)]'
+          ? 'border-[var(--color-primary)]/70 bg-[var(--color-primary)]/10 shadow-[var(--shadow-glow)]'
+          : 'border-transparent hover:border-[var(--color-border)] hover:bg-[var(--color-muted)]/70'
       }`}
     >
-      {highlighted && (
-        <span
-          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-[var(--color-primary)]"
-          aria-hidden="true"
-        />
-      )}
       {/* 批量选择复选框 */}
       {isBatchMode && (
         <span
-          className={`flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border transition-colors ${
+          className={`absolute left-1 top-1 z-10 flex h-4 w-4 items-center justify-center rounded border shadow-sm transition-colors ${
             isBatchSelected
               ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]'
               : 'border-[var(--color-border)] bg-[var(--color-card)]'
           }`}
           aria-hidden="true"
         >
-          {isBatchSelected && <Check className="h-3 w-3" strokeWidth={3} />}
+          {isBatchSelected && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
         </span>
       )}
 
-      {/* 图标 + 魔力徽章 */}
-      <div className="relative h-10 w-10 flex-shrink-0">
-        <img
-          src={networkUrl}
-          alt={pet.name}
-          loading="lazy"
-          decoding="async"
-          onError={(e) => {
-            const img = e.currentTarget;
-            if (img.src !== localUrl) img.src = localUrl;
-          }}
-          className={`h-10 w-10 rounded-lg object-cover ring-1 ring-inset ${magicColor.border}`}
-        />
-        <span
-          className={`absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${magicColor.bg} ${magicColor.badge}`}
-          aria-label={`${pet.magic} 魔力`}
-        >
-          {pet.magic}
-        </span>
-        {/* 已选血脉的图标标记（使用本地血脉图标资源） */}
-        {selectedTalentId && selectedTalentId !== 0 && (
-          <span
-            className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center overflow-hidden rounded-full border border-orange-400 bg-[var(--color-card)]"
-            title="已选血脉"
-          >
-            <img
-              src={localTalentIcon(selectedTalentId)}
-              alt="血脉"
-              loading="lazy"
-              decoding="async"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (!img.dataset.fallback) {
-                  img.dataset.fallback = '1';
-                  img.src = getTalentIconUrl(selectedTalentId);
-                }
-              }}
-              className="h-3 w-3 rounded-full object-cover"
-            />
-          </span>
-        )}
-        {hasSkins && showSkinButton && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenSkin(pet.id);
+      {/* 头像 */}
+      <div className="relative w-full max-w-[52px]">
+        <div className="relative aspect-square w-full">
+          <img
+            src={networkUrl}
+            alt={pet.name}
+            loading="lazy"
+            decoding="async"
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (img.src !== localUrl) img.src = localUrl;
             }}
-            onKeyDown={(e) => e.stopPropagation()}
-            className="absolute -left-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-white transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
-            title="切换外观"
-            aria-label={`切换外观：${pet.name}`}
-          >
-            <Palette className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {/* 名称与状态 */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
+            className={`h-full w-full rounded-lg object-cover ring-1 ring-inset ${magicColor.border}`}
+          />
+          {/* 魔力角标 */}
           <span
-            className={`truncate text-sm font-medium ${highlighted ? 'text-[var(--color-primary)]' : 'text-[var(--color-foreground)]'}`}
+            className={`absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-0.5 text-[9px] font-bold shadow-sm ${magicColor.bg} ${magicColor.badge}`}
+            aria-label={`${pet.magic} 魔力`}
           >
-            {pet.name}
+            {pet.magic}
           </span>
-          {isOwned && (
-            <span className="flex-shrink-0 rounded bg-green-500/15 px-1 text-[10px] font-medium text-green-600 dark:text-green-400">
-              已有
-            </span>
-          )}
-          {inLineup && (
-            <span className="flex-shrink-0 rounded bg-green-500/15 px-1 text-[10px] font-medium text-green-600 dark:text-green-400">
-              阵容
-            </span>
-          )}
-          {isBanned && (
-            <span className="inline-flex flex-shrink-0 items-center gap-0.5 rounded bg-red-500/15 px-1 text-[10px] font-medium text-red-500">
-              <ShieldBan className="h-2.5 w-2.5" aria-hidden="true" />
-              {isOfficialBanned ? '官方禁' : '禁'}
-            </span>
-          )}
-        </div>
-        <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-tight text-[var(--color-muted-foreground)]">
-          <span>
-            #{pet.id}
-            {isHiddenPet ? ' · 隐藏' : ''}
-          </span>
-          {getPetAttributes(pet.id).map((attr) => {
-            const iconUrl = getAttributeIconUrl(attr);
-            return iconUrl ? (
+          {/* 血脉标记 */}
+          {selectedTalentId && selectedTalentId !== 0 && (
+            <span
+              className="absolute -bottom-1 left-0 flex h-4 w-4 items-center justify-center overflow-hidden rounded-full border border-orange-400 bg-[var(--color-card)] shadow-sm"
+              title="已选血脉"
+            >
               <img
-                key={attr}
-                src={iconUrl}
-                alt={`${attr}属性`}
-                title={`${attr}属性`}
+                src={localTalentIcon(selectedTalentId)}
+                alt="血脉"
                 loading="lazy"
                 decoding="async"
-                className="h-3.5 w-3.5 flex-shrink-0 object-contain"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = getTalentIconUrl(selectedTalentId);
+                  }
+                }}
+                className="h-3 w-3 rounded-full object-cover"
               />
-            ) : null;
-          })}
-          {statBadge && (
-            <span className="ml-auto flex-shrink-0 rounded-md bg-[var(--color-muted)] px-1.5 py-px text-[10px] font-medium tabular-nums text-[var(--color-muted-foreground)] ring-1 ring-inset ring-[var(--color-border)]/60">
-              {statBadge.label} {statBadge.value}
             </span>
+          )}
+          {/* 外观切换 */}
+          {hasSkins && showSkinButton && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenSkin(pet.id);
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="absolute -left-1 -top-1 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40"
+              title="切换外观"
+              aria-label={`切换外观：${pet.name}`}
+            >
+              <Palette className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          )}
+          {/* 快捷加入/移出阵容：小圆钮，悬停更明显 */}
+          {!isBatchMode && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleLineup(pet.id);
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              title={inLineup ? '移出阵容' : '加入阵容'}
+              aria-label={inLineup ? `移出阵容：${pet.name}` : `加入阵容：${pet.name}`}
+              className={`absolute bottom-0 right-0 z-10 flex h-5 w-5 items-center justify-center rounded-md opacity-70 shadow-sm transition-all group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+                inLineup
+                  ? 'bg-green-500 text-white hover:bg-green-600'
+                  : 'bg-[var(--color-card)] text-[var(--color-muted-foreground)] ring-1 ring-[var(--color-border)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-foreground)]'
+              }`}
+            >
+              {inLineup ? (
+                <Minus className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Plus className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+              )}
+            </button>
           )}
         </div>
       </div>
 
-      {/* 快捷加入/移出阵容 */}
-      {!isBatchMode && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleLineup(pet.id);
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-          title={inLineup ? '移出阵容' : '加入阵容'}
-          aria-label={inLineup ? `移出阵容：${pet.name}` : `加入阵容：${pet.name}`}
-          className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
-            inLineup
-              ? 'bg-green-500 text-white hover:bg-green-600'
-              : 'bg-[var(--color-muted)] text-[var(--color-muted-foreground)] hover:bg-[var(--color-primary)] hover:text-[var(--color-primary-foreground)]'
+      {/* 名字 + 状态圆点 */}
+      <div className="flex w-full min-w-0 items-center justify-center gap-1">
+        {statusDot && (
+          <span
+            className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${statusDot.className}`}
+            title={statusDot.title}
+            aria-hidden="true"
+          />
+        )}
+        <span
+          className={`min-w-0 truncate text-center text-[11px] leading-tight ${
+            highlighted ? 'font-semibold text-[var(--color-primary)]' : 'text-[var(--color-foreground)]'
           }`}
         >
-          {inLineup ? (
-            <Minus className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-          ) : (
-            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-          )}
-        </button>
+          {pet.name}
+        </span>
+      </div>
+
+      {/* 排序数值 */}
+      {statBadge && (
+        <span className="w-full truncate text-center text-[9px] tabular-nums leading-none text-[var(--color-muted-foreground)]">
+          {statBadge.label} {statBadge.value}
+        </span>
       )}
     </div>
   );

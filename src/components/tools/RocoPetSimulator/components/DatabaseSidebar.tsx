@@ -419,7 +419,7 @@ export default function DatabaseSidebar({
       </div>
 
       {/* 宠物列表 */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-2" aria-label="宠物列表">
+      <div className="min-h-0 flex-1 overflow-y-auto p-1.5" aria-label="宠物列表">
         {(
           isSearching && !hasSearchResults
         ) || (
@@ -479,7 +479,7 @@ export default function DatabaseSidebar({
                 </button>
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
                 {displayedSortedPets.map((pet) => renderRow(pet, isPetHidden(pet.id)))}
               </div>
             )}
@@ -521,7 +521,7 @@ export default function DatabaseSidebar({
                       </button>
                     )}
                   </div>
-                  <div className="space-y-1">
+                  <div className="grid grid-cols-4 gap-1 sm:grid-cols-5">
                     {visiblePets.map((pet) => renderRow(pet, isPetHidden(pet.id)))}
                     {magic === 1 && showHiddenPets && hiddenMagicPets.map((pet) => renderRow(pet, true))}
                   </div>
