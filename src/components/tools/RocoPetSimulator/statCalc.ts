@@ -125,13 +125,14 @@ export function emptyEffort(): EffortMap {
  * - 精力 = floor((种族值×2 + 天赋 + floor(努力值/4)) × 等级/100) + 等级 + 10 + 亲密度加成 + 守护兽加成
  * - 非精力 = floor( floor((种族值×2 + 天赋 + floor(努力值/4)) × 等级/100 + 5 + 亲密度加成) × 性格修正 ) + 守护兽加成
  * 其中亲密度加成 = 亲密度类型基础加成 + 额外分配（速度无亲密度加成）；
- * 守护兽每级六维 +1，在公式最后直接加算（不吃性格）。
+ * 守护兽每级五项（精力/物攻/物防/魔攻/魔防）+1，不加速度，在公式最后直接加算（不吃性格）。
  */
 export function calcStatResult(race: number, key: StatKey, input: StatCalcInput): StatCalcResultItem {
   const level = clamp(Math.round(input.level), 1, 100);
   const talent = clamp(Math.floor(input.talent), 0, TALENT_MAX);
   const effortBonus = Math.floor(clamp(Math.floor(input.effort[key] ?? 0), 0, EFFORT_PER_STAT_MAX) / 4);
-  const guardianBonus = clamp(Math.floor(input.guardianLevel ?? 0), 0, GUARDIAN_LEVEL_MAX);
+  const guardianBonus =
+    key === 'speed' ? 0 : clamp(Math.floor(input.guardianLevel ?? 0), 0, GUARDIAN_LEVEL_MAX);
   const baseIntimacy = INTIMACY_TYPE_MAP.get(input.intimacyType)?.base[key] ?? 0;
   const allocIntimacy =
     key === 'speed' ? 0 : clamp(Math.round(input.intimacyAlloc[key] ?? 0), 0, INTIMACY_ALLOC_PER_STAT_MAX);
@@ -198,7 +199,7 @@ function intimacyTypeForStat(key: StatKey): IntimacyType {
 
 /**
  * 六维各自的独立极限（100 级、天赋 31、守护兽 50、单项努力 255、性格取该属性 +10%、亲密度取对应类型并单项分配 20）。
- * 速度不吃亲密度加成/分配，因此速度为 0。
+ * 守护兽不加速度（速度只加其余五项）；速度也不吃亲密度加成/分配，因此速度为 0。
  */
 export function calcExtremeStats(raceStats: PetStats): Record<StatKey, number> {
   const out = {} as Record<StatKey, number>;

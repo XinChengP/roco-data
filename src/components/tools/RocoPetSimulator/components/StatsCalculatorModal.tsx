@@ -173,7 +173,7 @@ export default function StatsCalculatorModal({
             ))}
           </div>
           <p className="mt-2 text-[10px] leading-4 text-[var(--color-muted-foreground)]">
-            六项为各自独立极限（与 QQ 小程序「能力计算」口径一致，并额外计入守护兽 50 级 +50）：非精力项性格 +10% 作用于含努力果/亲密度的公式主体，精力不受性格影响；亲密度取对应类型并在该项分配 20 点（速度无亲密度加成、不可分配）。因单只宠物只能有一个性格、努力果共享 510 总和、亲密度仅 50 点可分配，六项无法同时达到极限。
+            六项为各自独立极限（与 QQ 小程序「能力计算」口径一致；守护兽 50 级仅给除速度外五项各 +50）：非精力项性格 +10% 作用于含努力果/亲密度的公式主体，精力不受性格影响；亲密度取对应类型并在该项分配 20 点（速度无亲密度加成、不可分配）。因单只宠物只能有一个性格、努力果共享 510 总和、亲密度仅 50 点可分配，六项无法同时达到极限。
           </p>
         </section>
 
@@ -215,7 +215,7 @@ export default function StatsCalculatorModal({
             </label>
             <label className="space-y-1">
               <span className="block text-[11px] font-medium text-[var(--color-muted-foreground)]">
-                守护兽等级（0-50，每级六维 +1；小程序能力计算不计此项）
+                守护兽等级（0-50，每级除速度外五项 +1；小程序能力计算不计此项）
               </span>
               <input
                 type="number"
@@ -420,7 +420,7 @@ export default function StatsCalculatorModal({
             公式（与 QQ 小程序「能力计算」一致）：
             精力 = floor((种族值×2 + 天赋 + floor(努力/4)) × 等级/100) + 等级 + 10 + 亲密度；
             非精力 = floor(floor((种族值×2 + 天赋 + floor(努力/4)) × 等级/100 + 5 + 亲密度) × 性格修正)；
-            最后再加守护兽等级加成（每级六维 +1，不吃性格）。鼠标悬停各卡片可查看完整明细。
+            最后再加守护兽等级加成（每级除速度外五项 +1，不吃性格）。鼠标悬停各卡片可查看完整明细。
           </p>
         </section>
       </div>

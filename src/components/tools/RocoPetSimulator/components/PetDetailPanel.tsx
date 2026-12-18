@@ -59,26 +59,96 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** 在文本中高亮搜索词；保留空白与换行排版 */
+type StatusCategory = 'hard' | 'soft' | 'dot';
+
+/** 异常状态关键词分类：硬控 / 软控 / 掉血异常 */
+const STATUS_KEYWORDS: Array<{ word: string; category: StatusCategory }> = [
+  { word: '睡眠', category: 'hard' },
+  { word: '沉睡', category: 'hard' },
+  { word: '恐惧', category: 'hard' },
+  { word: '冰冻', category: 'hard' },
+  { word: '麻醉', category: 'soft' },
+  { word: '麻痹', category: 'soft' },
+  { word: '迷惑', category: 'soft' },
+  { word: '混乱', category: 'soft' },
+  { word: '束缚', category: 'soft' },
+  { word: '烧伤', category: 'dot' },
+  { word: '寄生', category: 'dot' },
+  { word: '中毒', category: 'dot' },
+  { word: '剧毒', category: 'dot' },
+  { word: '诅咒', category: 'dot' },
+];
+
+const STATUS_WORD_MAP = new Map(STATUS_KEYWORDS.map(item => [item.word, item.category]));
+
+const STATUS_STYLES: Record<StatusCategory, { className: string; title: string }> = {
+  hard: {
+    className:
+      'rounded bg-rose-500/15 px-0.5 font-semibold text-rose-600 dark:bg-rose-500/20 dark:text-rose-300',
+    title: '硬控异常（睡眠 / 沉睡 / 冰冻 / 恐惧）',
+  },
+  soft: {
+    className:
+      'rounded bg-amber-500/15 px-0.5 font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+    title: '软控异常（麻醉 / 麻痹 / 迷惑 / 混乱 / 束缚）',
+  },
+  dot: {
+    className:
+      'rounded bg-violet-500/15 px-0.5 font-semibold text-violet-600 dark:bg-violet-500/20 dark:text-violet-300',
+    title: '掉血异常（烧伤 / 寄生 / 中毒 / 剧毒 / 诅咒）',
+  },
+};
+
+const STATUS_KEYWORDS_BY_LENGTH = [...STATUS_KEYWORDS.map(item => item.word)].sort(
+  (a, b) => b.length - a.length,
+);
+
+const highlightRegexCache = new Map<string, RegExp>();
+
+function getHighlightRegex(query: string): RegExp {
+  const cached = highlightRegexCache.get(query);
+  if (cached) return cached;
+  // 搜索词优先（保证搜索命中一定被 mark），其余按词长从长到短避免截断
+  const tokens = [
+    ...(query ? [query] : []),
+    ...STATUS_KEYWORDS_BY_LENGTH,
+  ].map(escapeRegExp);
+  const regex = new RegExp(`(${tokens.join('|')})`, 'g');
+  if (highlightRegexCache.size > 32) highlightRegexCache.clear();
+  highlightRegexCache.set(query, regex);
+  return regex;
+}
+
+/** 在文本中高亮搜索词，并给异常状态关键词上色；保留空白与换行排版 */
 function HighlightText({ text, query }: { text: string; query?: string }) {
-  const trimmed = query?.trim();
-  if (!trimmed) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${escapeRegExp(trimmed)})`, 'g'));
+  const trimmed = query?.trim() ?? '';
+  const parts = text.split(getHighlightRegex(trimmed));
   if (parts.length === 1) return <>{text}</>;
   return (
     <>
-      {parts.map((part, index) =>
-        part === trimmed ? (
-          <mark
-            key={index}
-            className="rounded bg-amber-300/50 px-0.5 text-inherit dark:bg-amber-500/30"
-          >
-            {part}
-          </mark>
-        ) : (
-          <React.Fragment key={index}>{part}</React.Fragment>
-        ),
-      )}
+      {parts.map((part, index) => {
+        if (!part) return null;
+        if (trimmed && part === trimmed) {
+          return (
+            <mark
+              key={index}
+              className="rounded bg-amber-300/50 px-0.5 text-inherit dark:bg-amber-500/30"
+            >
+              {part}
+            </mark>
+          );
+        }
+        const category = STATUS_WORD_MAP.get(part);
+        if (category) {
+          const style = STATUS_STYLES[category];
+          return (
+            <span key={index} className={style.className} title={style.title}>
+              {part}
+            </span>
+          );
+        }
+        return <React.Fragment key={index}>{part}</React.Fragment>;
+      })}
     </>
   );
 }
