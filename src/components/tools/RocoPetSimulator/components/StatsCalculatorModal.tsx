@@ -173,7 +173,7 @@ export default function StatsCalculatorModal({
             ))}
           </div>
           <p className="mt-2 text-[10px] leading-4 text-[var(--color-muted-foreground)]">
-            六项为各自独立极限：非精力项性格分别取该属性 +10%，精力不受性格影响；亲密度取对应类型并在该项分配 20 点（速度无亲密度加成、不可分配）。因单只宠物只能有一个性格、努力果共享 510 总和、亲密度仅 50 点可分配，六项无法同时达到极限。
+            六项为各自独立极限（与 QQ 小程序「能力计算」口径一致，并额外计入守护兽 50 级 +50）：非精力项性格 +10% 作用于含努力果/亲密度的公式主体，精力不受性格影响；亲密度取对应类型并在该项分配 20 点（速度无亲密度加成、不可分配）。因单只宠物只能有一个性格、努力果共享 510 总和、亲密度仅 50 点可分配，六项无法同时达到极限。
           </p>
         </section>
 
@@ -215,7 +215,7 @@ export default function StatsCalculatorModal({
             </label>
             <label className="space-y-1">
               <span className="block text-[11px] font-medium text-[var(--color-muted-foreground)]">
-                守护兽等级（0-50，每级六维 +1）
+                守护兽等级（0-50，每级六维 +1；小程序能力计算不计此项）
               </span>
               <input
                 type="number"
@@ -385,7 +385,7 @@ export default function StatsCalculatorModal({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-bold text-[var(--color-foreground)]">计算结果</h4>
             <span className="text-[10px] text-[var(--color-muted-foreground)]">
-              性格修正仅作用于基础公式；努力 / 守护兽 / 亲密度为固定值直接加算
+              与小程序能力计算一致：努力 / 亲密度计入公式主体后吃性格；守护兽固定加算
             </span>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -394,7 +394,7 @@ export default function StatsCalculatorModal({
               return (
                 <div
                   key={key}
-                  title={`基础 ${r.base}${r.natureMod !== 1 ? `（性格 ×${r.natureMod}）` : ''} + 努力 +${r.effortBonus} + 守护兽 +${r.guardianBonus} + 亲密度 +${r.intimacyBonus} = ${r.value}`}
+                  title={`公式值 ${r.formulaValue}（含努力 +${r.effortBonus}、亲密度 +${r.intimacyBonus}${r.natureMod !== 1 ? `，性格 ×${r.natureMod}` : ''}） + 守护兽 +${r.guardianBonus} = ${r.value}`}
                   className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-2 py-2.5 text-center shadow-sm"
                 >
                   <div className="flex items-center justify-center gap-0.5 text-[11px] font-medium text-[var(--color-muted-foreground)]">
@@ -410,14 +410,17 @@ export default function StatsCalculatorModal({
                     {r.value}
                   </div>
                   <div className="text-[10px] tabular-nums text-[var(--color-muted-foreground)]">
-                    基础 {r.base} · 加 {r.effortBonus + r.guardianBonus + r.intimacyBonus}
+                    公式 {r.formulaValue} · 守护 +{r.guardianBonus}
                   </div>
                 </div>
               );
             })}
           </div>
           <p className="mt-2 text-[10px] leading-4 text-[var(--color-muted-foreground)]">
-            计算顺序：先按 种族值 / 天赋 / 等级 / 性格 算出基础能力值（向下取整），再加 努力果加成 + 守护兽等级加成 + 亲密度加成。鼠标悬停各卡片可查看完整明细。
+            公式（与 QQ 小程序「能力计算」一致）：
+            精力 = floor((种族值×2 + 天赋 + floor(努力/4)) × 等级/100) + 等级 + 10 + 亲密度；
+            非精力 = floor(floor((种族值×2 + 天赋 + floor(努力/4)) × 等级/100 + 5 + 亲密度) × 性格修正)；
+            最后再加守护兽等级加成（每级六维 +1，不吃性格）。鼠标悬停各卡片可查看完整明细。
           </p>
         </section>
       </div>

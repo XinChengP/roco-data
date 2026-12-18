@@ -99,8 +99,8 @@ export interface StatCalcInput {
 export interface StatCalcResultItem {
   value: number;
   race: number;
-  /** 基础公式算出的值（已含性格修正） */
-  base: number;
+  /** 公式主体结果（已含努力、亲密度、等级及性格修正；未加守护兽） */
+  formulaValue: number;
   natureMod: number;
   effortBonus: number;
   guardianBonus: number;
@@ -121,10 +121,11 @@ export function emptyEffort(): EffortMap {
 }
 
 /**
- * 单只宠物单项能力值计算：
- * - 精力 = floor((种族值×2 + 天赋) × 等级/100) + 等级 + 10 + 努力加成 + 守护兽加成 + 亲密度加成
- * - 非精力 = floor( floor((种族值×2 + 天赋) × 等级/100 + 5) × 性格修正 ) + 努力加成 + 守护兽加成 + 亲密度加成
- * 其中努力加成 = floor(努力值/4)，守护兽每级六维 +1，亲密度由类型基础加成 + 额外分配组成；三者均为固定值直接加算（不吃性格）。
+ * 单只宠物单项能力值计算（与 QQ 小程序「能力计算」口径一致，并额外计入守护兽）：
+ * - 精力 = floor((种族值×2 + 天赋 + floor(努力值/4)) × 等级/100) + 等级 + 10 + 亲密度加成 + 守护兽加成
+ * - 非精力 = floor( floor((种族值×2 + 天赋 + floor(努力值/4)) × 等级/100 + 5 + 亲密度加成) × 性格修正 ) + 守护兽加成
+ * 其中亲密度加成 = 亲密度类型基础加成 + 额外分配（速度无亲密度加成）；
+ * 守护兽每级六维 +1，在公式最后直接加算（不吃性格）。
  */
 export function calcStatResult(race: number, key: StatKey, input: StatCalcInput): StatCalcResultItem {
   const level = clamp(Math.round(input.level), 1, 100);
@@ -137,11 +138,12 @@ export function calcStatResult(race: number, key: StatKey, input: StatCalcInput)
   const intimacyBonus = baseIntimacy + allocIntimacy;
 
   if (key === 'hp') {
-    const base = Math.floor(((race * 2 + talent) * level) / 100) + level + 10;
+    const formulaValue =
+      Math.floor(((race * 2 + talent + effortBonus) * level) / 100) + level + 10 + intimacyBonus;
     return {
-      value: base + effortBonus + guardianBonus + intimacyBonus,
+      value: formulaValue + guardianBonus,
       race,
-      base,
+      formulaValue,
       natureMod: 1,
       effortBonus,
       guardianBonus,
@@ -149,18 +151,18 @@ export function calcStatResult(race: number, key: StatKey, input: StatCalcInput)
     };
   }
 
-  const rawBase = Math.floor(((race * 2 + talent) * level) / 100 + 5);
+  const rawBase = Math.floor(((race * 2 + talent + effortBonus) * level) / 100 + 5 + intimacyBonus);
   const nature = getNatureInfo(input.nature);
   let natureMod = 1;
   if (!nature.balanced) {
     if (nature.up === key) natureMod = 1.1;
     else if (nature.down === key) natureMod = 0.9;
   }
-  const base = Math.floor(rawBase * natureMod);
+  const formulaValue = Math.floor(rawBase * natureMod);
   return {
-    value: base + effortBonus + guardianBonus + intimacyBonus,
+    value: formulaValue + guardianBonus,
     race,
-    base,
+    formulaValue,
     natureMod,
     effortBonus,
     guardianBonus,
