@@ -56,12 +56,12 @@ export default function PetContextMenu({
   const petId = contextMenu.petId;
   const forumLink = petId ? getPetForumLink(petId) : undefined;
   const hasCard = !!(forumLink && (forumLink.card || forumLink.cardSource));
-  const hasAnalysis = !!(forumLink && forumLink.analysisPostId);
+  const analysisText = petId ? getPetAnalysisText(petId) : undefined;
+  const hasAnalysis = !!analysisText;
   let hasTalentAnalysis = false;
-  if (petId && hasAnalysis) {
+  if (petId && analysisText) {
     const pet = getPetById(petId);
-    const analysisText = getPetAnalysisText(petId);
-    if (pet && analysisText) {
+    if (pet) {
       hasTalentAnalysis = parsePetAnalysis(analysisText, pet.name, forumLink?.sectionNames).talents.length > 0;
     }
   }

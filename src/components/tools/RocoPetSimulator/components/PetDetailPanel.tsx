@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { getPetById, skinPets, getPetTalents, talentData, type Pet } from '@/data/rocoPets';
-import { getPetAnalysisText, getPetAnalysisUrl, getPetForumLink } from '@/data/rocoForumData';
+import { getPetAnalysisText, getPetAnalysisUrl, getPetForumLink, getPetAnalysisSource, type PetAnalysisSource } from '@/data/rocoForumData';
 import { getPetStats } from '@/data/rocoPetStats';
 import { parsePetAnalysis, type ParsedAnalysis, type ParsedSkill } from '../analysis';
 import { getPetAttributes } from '@/data/rocoPetAttributes';
@@ -298,12 +298,13 @@ function TalentCard({
 }
 
 /** 解析内容头部：来源说明 + 论坛原帖链接 */
-function AnalysisMeta({ label, analysisUrl }: { label: string; analysisUrl?: string }) {
+function AnalysisMeta({ label, analysisUrl, source }: { label: string; analysisUrl?: string; source?: PetAnalysisSource }) {
+  const sourceLabel = source === 'miniapp' ? 'Roco攻略小程序' : '洛克王国官方论坛';
   return (
     <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)]/60 bg-[var(--color-muted)]/30 px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
       <span className="inline-flex items-center gap-1.5">
         <Info className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
-        {label}（来自洛克王国官方论坛）
+        {label}（来自{sourceLabel}）
       </span>
       {analysisUrl && (
         <a
@@ -324,11 +325,13 @@ function AnalysisMeta({ label, analysisUrl }: { label: string; analysisUrl?: str
 function TalentAnalysisView({
   parsed,
   analysisUrl,
+  analysisSource,
   highlightKey,
   searchQuery,
 }: {
   parsed: ParsedAnalysis;
   analysisUrl?: string;
+  analysisSource?: PetAnalysisSource;
   highlightKey?: string;
   searchQuery?: string;
 }) {
@@ -342,6 +345,7 @@ function TalentAnalysisView({
       <AnalysisMeta
         label={`血脉解析${parsed.talents.length > 0 ? ` · 共 ${talentCount} 条血脉` : ''}`}
         analysisUrl={analysisUrl}
+        source={analysisSource}
       />
       {parsed.talents.length > 0 ? (
         <div className="mx-auto max-w-4xl space-y-3">
@@ -373,11 +377,13 @@ function TalentAnalysisView({
 function SkillAnalysisView({
   parsed,
   analysisUrl,
+  analysisSource,
   highlightKey,
   searchQuery,
 }: {
   parsed: ParsedAnalysis;
   analysisUrl?: string;
+  analysisSource?: PetAnalysisSource;
   highlightKey?: string;
   searchQuery?: string;
 }) {
@@ -386,6 +392,7 @@ function SkillAnalysisView({
       <AnalysisMeta
         label={`技能解析${parsed.skills.length > 0 ? ` · 共 ${parsed.skills.length} 个技能` : ''}`}
         analysisUrl={analysisUrl}
+        source={analysisSource}
       />
 
       {/* 被动特性 / 其他被动效果 */}
@@ -539,6 +546,7 @@ export default function PetDetailPanel({
   const hasCard = !!(cardUrl || cardSource);
   const analysisText = getPetAnalysisText(pet.id);
   const analysisUrl = getPetAnalysisUrl(pet.id);
+  const analysisSource = getPetAnalysisSource(pet.id);
   const parsedAnalysis = analysisText ? parsePetAnalysis(analysisText, pet.name, link?.sectionNames) : undefined;
   const hasTalentTab = !!parsedAnalysis && parsedAnalysis.talents.length > 0;
   // 无血脉解析时自动隐藏该栏；若当前停留在已隐藏的血脉栏，则回退到资料卡
@@ -835,6 +843,7 @@ export default function PetDetailPanel({
           <TalentAnalysisView
             parsed={parsedAnalysis}
             analysisUrl={analysisUrl}
+            analysisSource={analysisSource}
             highlightKey={highlightKey}
             searchQuery={searchQuery}
           />
@@ -845,6 +854,7 @@ export default function PetDetailPanel({
             <SkillAnalysisView
               parsed={parsedAnalysis}
               analysisUrl={analysisUrl}
+              analysisSource={analysisSource}
               highlightKey={highlightKey}
               searchQuery={searchQuery}
             />

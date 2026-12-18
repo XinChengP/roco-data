@@ -8,6 +8,8 @@
  * - 资料卡图片来自导航帖中的「资料」链接，已转为 webp 保存在 public/roco-cards
  */
 
+import { miniSkillAnalyses } from './rocoMiniSkillAnalyses';
+
 export interface PetForumLink {
   /** 本地资料卡图片路径 */
   card?: string;
@@ -320,11 +322,25 @@ export function getPetForumLink(petId: number): PetForumLink | undefined {
   return petForumLinks[petId];
 }
 
-/** 获取某只宠物的技能解析正文 */
+/** 技能解析来源：forum = 官方论坛解析帖，miniapp = Roco攻略小程序技能库 */
+export type PetAnalysisSource = 'forum' | 'miniapp';
+
+/** 获取某只宠物的技能解析正文（论坛解析优先，缺失时回退到小程序技能库生成的解析） */
 export function getPetAnalysisText(petId: number): string | undefined {
   const link = petForumLinks[petId];
-  if (!link || !link.analysisPostId) return undefined;
-  return forumAnalyses[link.analysisPostId];
+  if (link && link.analysisPostId) {
+    const text = forumAnalyses[link.analysisPostId];
+    if (text) return text;
+  }
+  return miniSkillAnalyses[petId];
+}
+
+/** 获取某只宠物的技能解析来源 */
+export function getPetAnalysisSource(petId: number): PetAnalysisSource | undefined {
+  const link = petForumLinks[petId];
+  if (link && link.analysisPostId && forumAnalyses[link.analysisPostId]) return 'forum';
+  if (miniSkillAnalyses[petId]) return 'miniapp';
+  return undefined;
 }
 
 /** 获取某只宠物的解析帖地址 */

@@ -236,9 +236,9 @@ export default function ExpandedLineupModal({
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
-                    // 只有有外观、血脉或论坛资料时才显示右键菜单
+                    // 只有有外观、血脉或技能解析资料时才显示右键菜单
                     const forumLink = getPetForumLink(pet.id);
-                    const hasForumData = !!(forumLink && (forumLink.analysisPostId || forumLink.card || forumLink.cardSource));
+                    const hasForumData = !!(forumLink && (forumLink.card || forumLink.cardSource)) || !!getPetAnalysisText(pet.id);
                     if ((skinPets[pet.id] && skinPets[pet.id].length > 1) || getPetTalents(pet.id).length > 0 || hasForumData) {
                       // 菜单尺寸估算
                       const menuWidth = 150;
@@ -321,9 +321,9 @@ export default function ExpandedLineupModal({
         const menuPetId = expandedContextMenu.petId;
         const forumLink = getPetForumLink(menuPetId);
         const hasCard = !!(forumLink && (forumLink.card || forumLink.cardSource));
-        const hasAnalysis = !!(forumLink && forumLink.analysisPostId);
         const menuPet = getPetById(menuPetId);
         const menuAnalysisText = getPetAnalysisText(menuPetId);
+        const hasAnalysis = !!menuAnalysisText;
         const hasTalentAnalysis = !!(menuPet && menuAnalysisText && parsePetAnalysis(menuAnalysisText, menuPet.name, forumLink?.sectionNames).talents.length > 0);
         const closeMenu = () => setExpandedContextMenu(prev => ({ ...prev, visible: false }));
         return (

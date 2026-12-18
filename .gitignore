@@ -22,6 +22,7 @@ yarn-debug.log*
 yarn-error.log*
 .dev.log
 dev.log
+.xunlian
 
 # OCR data (downloaded separately, large binaries)
 *.traineddata
