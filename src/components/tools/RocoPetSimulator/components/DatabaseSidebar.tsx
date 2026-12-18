@@ -432,7 +432,7 @@ export default function DatabaseSidebar({
           </div>
         ) : statSort && sortedPets && displayedSortedPets ? (
           <div className="space-y-2">
-            <div className="sticky top-0 z-10 flex items-center gap-2 rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-card)]/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+            <div className="sticky top-0 z-20 flex items-center gap-2 rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-card)]/95 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
               <SortIcon className="h-3.5 w-3.5 flex-shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
               <span className="truncate text-[11px] font-medium text-[var(--color-foreground)]">
                 按 {statSortLabels[statSort.key]} {statSort.direction === 'desc' ? '降序' : '升序'}
@@ -496,7 +496,7 @@ export default function DatabaseSidebar({
               const groupColor = getMagicColor(magic);
               return (
                 <section key={magic} aria-label={`${magic} 魔力宠物`}>
-                  <div className="sticky top-0 z-10 flex items-center gap-2 rounded-lg bg-[var(--color-card)]/95 px-2 py-2 backdrop-blur-sm">
+                  <div className="sticky top-0 z-20 flex items-center gap-2 rounded-lg bg-[var(--color-card)]/95 px-2 py-2 backdrop-blur-sm">
                     <span
                       className={`h-2 w-2 rounded-full ${groupColor.bg}`}
                       aria-hidden="true"

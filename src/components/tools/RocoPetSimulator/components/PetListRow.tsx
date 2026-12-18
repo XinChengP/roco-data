@@ -115,7 +115,7 @@ export default function PetListRow({
         }
       }}
       onContextMenu={(e) => onContextMenu(e, pet.id, 'list')}
-      className={`group relative flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 transition-all duration-150 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
+      className={`group relative isolate flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-1.5 transition-all duration-150 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/40 ${
         highlighted
           ? 'border-[var(--color-primary)]/70 bg-[var(--color-primary)]/10 shadow-[var(--shadow-glow)]'
           : 'border-transparent hover:border-[var(--color-border)] hover:bg-[var(--color-muted)]/70'
