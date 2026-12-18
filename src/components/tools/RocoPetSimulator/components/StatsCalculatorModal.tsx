@@ -8,6 +8,8 @@ import {
   ALLOC_STAT_KEYS,
   EFFORT_PER_STAT_MAX,
   EFFORT_TOTAL_MAX,
+  EQUIPMENT_OPTIONS,
+  EQUIPMENT_SLOTS,
   GUARDIAN_LEVEL_MAX,
   INTIMACY_ALLOC_PER_STAT_MAX,
   INTIMACY_ALLOC_TOTAL,
@@ -20,8 +22,10 @@ import {
   calcExtremeStats,
   calcPetStatResults,
   emptyEffort,
+  emptyEquipment,
   emptyIntimacyAlloc,
   type EffortMap,
+  type EquipmentSelection,
   type IntimacyAlloc,
   type IntimacyType,
   type StatCalcInput,
@@ -53,6 +57,7 @@ export default function StatsCalculatorModal({
   const [intimacyType, setIntimacyType] = useState<IntimacyType>('友好');
   const [intimacyAlloc, setIntimacyAlloc] = useState<IntimacyAlloc>(() => emptyIntimacyAlloc());
   const [effort, setEffort] = useState<EffortMap>(() => emptyEffort());
+  const [equipment, setEquipment] = useState<EquipmentSelection>(() => emptyEquipment());
 
   const extreme = useMemo(() => calcExtremeStats(raceStats), [raceStats]);
 
@@ -67,6 +72,7 @@ export default function StatsCalculatorModal({
     intimacyType,
     intimacyAlloc,
     effort,
+    equipment,
   };
   const results = useMemo(() => calcPetStatResults(raceStats, calcInput), [
     raceStats,
@@ -77,6 +83,7 @@ export default function StatsCalculatorModal({
     intimacyType,
     intimacyAlloc,
     effort,
+    equipment,
   ]);
 
   const reset = () => {
@@ -87,6 +94,7 @@ export default function StatsCalculatorModal({
     setIntimacyType('友好');
     setIntimacyAlloc(emptyIntimacyAlloc());
     setEffort(emptyEffort());
+    setEquipment(emptyEquipment());
   };
 
   const setAlloc = (key: StatKey, value: number) => {
@@ -230,6 +238,31 @@ export default function StatsCalculatorModal({
                 ))}
               </select>
             </label>
+          </div>
+        </section>
+
+        {/* 装备 */}
+        <section className="space-y-2.5">
+          <h4 className="text-sm font-bold text-[var(--color-foreground)]">装备</h4>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {EQUIPMENT_SLOTS.map(({ slot, label }) => (
+              <label key={slot} className="space-y-1">
+                <span className="block text-[11px] font-medium text-[var(--color-muted-foreground)]">
+                  {label}
+                </span>
+                <select
+                  value={equipment[slot]}
+                  onChange={e => setEquipment({ ...equipment, [slot]: e.target.value })}
+                  className={inputClass}
+                >
+                  {EQUIPMENT_OPTIONS[slot].map(option => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
           </div>
         </section>
 
