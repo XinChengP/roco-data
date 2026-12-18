@@ -9,6 +9,7 @@
  */
 
 import { miniSkillAnalyses } from './rocoMiniSkillAnalyses';
+import { mergedSkillAnalyses } from './rocoMergedSkillAnalyses';
 
 export interface PetForumLink {
   /** 本地资料卡图片路径 */
@@ -322,11 +323,12 @@ export function getPetForumLink(petId: number): PetForumLink | undefined {
   return petForumLinks[petId];
 }
 
-/** 技能解析来源：forum = 官方论坛解析帖，miniapp = Roco攻略小程序技能库 */
-export type PetAnalysisSource = 'forum' | 'miniapp';
+/** 技能解析来源：forum = 官方论坛解析帖，miniapp = Roco攻略小程序技能库，merged = 论坛解析 + 小程序技能库合并 */
+export type PetAnalysisSource = 'forum' | 'miniapp' | 'merged';
 
-/** 获取某只宠物的技能解析正文（论坛解析优先，缺失时回退到小程序技能库生成的解析） */
+/** 获取某只宠物的技能解析正文（优先完整合并版本，缺失时回退到论坛解析或小程序技能库） */
 export function getPetAnalysisText(petId: number): string | undefined {
+  if (mergedSkillAnalyses[petId]) return mergedSkillAnalyses[petId];
   const link = petForumLinks[petId];
   if (link && link.analysisPostId) {
     const text = forumAnalyses[link.analysisPostId];
@@ -338,7 +340,9 @@ export function getPetAnalysisText(petId: number): string | undefined {
 /** 获取某只宠物的技能解析来源 */
 export function getPetAnalysisSource(petId: number): PetAnalysisSource | undefined {
   const link = petForumLinks[petId];
-  if (link && link.analysisPostId && forumAnalyses[link.analysisPostId]) return 'forum';
+  const hasForumText = !!(link && link.analysisPostId && forumAnalyses[link.analysisPostId]);
+  if (mergedSkillAnalyses[petId]) return hasForumText ? 'merged' : 'miniapp';
+  if (hasForumText) return 'forum';
   if (miniSkillAnalyses[petId]) return 'miniapp';
   return undefined;
 }

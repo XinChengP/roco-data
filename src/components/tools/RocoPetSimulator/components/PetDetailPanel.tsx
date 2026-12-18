@@ -299,7 +299,12 @@ function TalentCard({
 
 /** 解析内容头部：来源说明 + 论坛原帖链接 */
 function AnalysisMeta({ label, analysisUrl, source }: { label: string; analysisUrl?: string; source?: PetAnalysisSource }) {
-  const sourceLabel = source === 'miniapp' ? 'Roco攻略小程序' : '洛克王国官方论坛';
+  const sourceLabel =
+    source === 'miniapp'
+      ? 'Roco攻略小程序'
+      : source === 'merged'
+        ? '洛克王国官方论坛 + Roco攻略小程序'
+        : '洛克王国官方论坛';
   return (
     <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)]/60 bg-[var(--color-muted)]/30 px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
       <span className="inline-flex items-center gap-1.5">
