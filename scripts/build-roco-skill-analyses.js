@@ -5,18 +5,21 @@
  * 背景：来自 Roco攻略小程序的技能段落（没有论坛解析的宠物，以及论坛解析里缺的技能），
  *       早期取的是技能的官方描述；现在取玩家实测效果（skills.json 的 effect），
  *       没有实测的技能才回退为官方描述，并在段末标注。
+ *       命中判定条取 skills.json 的 accuracy（照录实测效果里写明的命中说明，没写说明时用 hit，
+ *       两处都没写则没有判定条；规则见 lib/roco-skill-accuracy.js，先跑 import-roco-skill-effects.js 生成）。
  * 输入：.xunlian/knowledge-base/ 下的 skills.json（先跑 import-roco-skill-effects.js）、pets-all.json、pet-skills-all.json；
  *       src/data/rocoForumData.ts（论坛解析，原样保留）
  * 输出：上面三份技能解析数据；并把同样的正文同步到 .xunlian/knowledge-base/pet-analyses.json
  *
  * 用法：
  *   node scripts/build-roco-skill-analyses.js --write                  用实测效果重新生成并写入
- *   node scripts/build-roco-skill-analyses.js --check                  自检：用官方描述重算，必须与现有文件逐字一致
- *   node scripts/build-roco-skill-analyses.js --check --source=tested  用实测效果重算并做解析校验，不写入
+ *   node scripts/build-roco-skill-analyses.js --check                  自检：重新生成后必须与现有文件逐字一致，并做解析校验
+ *   node scripts/build-roco-skill-analyses.js --check --source=official 用官方描述重算（早期口径，只做解析校验）
  */
 
 const fs = require('fs');
 const path = require('path');
+const { accuracyText, resolveAccuracy, skillAccuracy } = require('./lib/roco-skill-accuracy');
 
 const ROOT = path.join(__dirname, '..');
 const KB_DIR = path.join(ROOT, '.xunlian', 'knowledge-base');
@@ -38,16 +41,6 @@ if (!WRITE && !CHECK) {
 
 /** 技能标题行，如：山止川行 武系变化 PP6 先手值15 / 飞霰流虹 武系物理 威力120 PP12 先手值10（霰，拼音xiàn） */
 const SKILL_HEADER_RE = /^(\S+)\s+(\S*(?:物理|魔法|变化))\s+(?:(?:威力|物理)\s*)?(\d*)\s*PP\s*(\d+)\s*先手值\s*(\d+)\s*(.*)$/;
-/** 与 analysis.ts 的 isAccuracyBlock 保持一致 */
-function isAccuracyBlock(block) {
-  const t = block.trim();
-  if (/^(必中|非必中)/.test(t)) return true;
-  if (/^(首回合|末回合)(必中|非必中)/.test(t)) return true;
-  if (/^主动使用时?必中/.test(t)) return true;
-  if (t.length <= 80 && /(必中|必定?miss)/.test(t) && /^对(常规宠物|boss|BOSS)/.test(t)) return true;
-  return false;
-}
-
 const FALLBACK_NOTE = '（暂无实测效果，以上为官方描述。）';
 
 // ---------------------------------------------------------------- 加载数据模块（仅数据 / 解析器，支持 @/ 别名）
@@ -93,10 +86,10 @@ const skillById = new Map(kbSkills.skills.map(skill => [skill.id, skill]));
 const petById = new Map(kbPets.pets.map(pet => [pet.id, pet]));
 
 // ---------------------------------------------------------------- 单个技能 → 标题行 + 命中 + 效果段落
-// 命中说明有两个来源：正文里的命中段落（textAccuracy，如「非必中，阴雨天气下必中。」），以及小程序的 hit 字段（hitAccuracy）
+// 命中判定条只照录数据里写明的：实测效果里的命中说明，或者小程序的 hit 字段（见 lib/roco-skill-accuracy.js）
 const hitLine = skill => (skill.hit === '必中' || skill.hit === '非必中' ? `${skill.hit}。` : '');
 
-/** 官方描述口径（旧，仅用于 --check 自检）：正文开头的「必中 / 非必中」拆成命中说明，其余作为效果 */
+/** 官方描述口径（早期）：正文开头的「必中 / 非必中」拆成命中说明，其余作为效果 */
 function officialParts(skill) {
   const intro = String(skill.introduction || '').trim();
   const match = intro.match(/^(必中|非必中)(?:技能)?[。，,.!！]?\s*/);
@@ -104,24 +97,17 @@ function officialParts(skill) {
   return { textAccuracy: match ? `${match[1]}。` : '', hitAccuracy: hitLine(skill), paragraphs: effect ? [effect] : [], tested: false };
 }
 
-/** 实测效果口径（新）：以「必中 / 非必中…」开头的段落作为命中说明；没有实测时回退官方描述并标注 */
+/** 实测效果口径（现用）：写明的命中说明挪进判定条；没有实测时回退官方描述并标注 */
 function testedParts(skill) {
-  const paragraphs = String(skill.effect || '').split(/\n{2,}/).map(text => text.trim()).filter(Boolean);
-  if (paragraphs.length) {
-    let textAccuracy = '';
-    const rest = [];
-    for (const paragraph of paragraphs) {
-      if (!textAccuracy && isAccuracyBlock(paragraph)) textAccuracy = paragraph;
-      else rest.push(paragraph);
-    }
-    // 实测正文已经讲清命中（提到「必中」）时，不再补小程序的「必中。/非必中。」
-    const hitAccuracy = textAccuracy || rest.some(paragraph => /必中/.test(paragraph)) ? '' : hitLine(skill);
-    return { textAccuracy, hitAccuracy, paragraphs: rest, tested: true };
+  if (skill.effect) {
+    const { text, paragraphs } = resolveAccuracy(skill);
+    return { accuracy: text, paragraphs, tested: true };
   }
   // 没有实测：回退官方描述并标注；官方描述也为空的技能只有标题行（与旧数据一致）
   const fallback = officialParts(skill);
   return {
-    ...fallback,
+    textAccuracy: fallback.textAccuracy,
+    hitAccuracy: fallback.hitAccuracy,
     paragraphs: fallback.paragraphs.length ? [...fallback.paragraphs, FALLBACK_NOTE] : [],
     tested: false,
   };
@@ -129,10 +115,11 @@ function testedParts(skill) {
 
 const partsOf = skill => (SOURCE === 'tested' ? testedParts(skill) : officialParts(skill));
 
-/** 某一口径下最终写进正文的命中说明：纯小程序宠物用「正文命中段落 || hit」，论坛补缺只用正文命中段落 */
+/** 某一口径下最终写进正文的命中说明。纯小程序宠物（miniStyle）照录 skills.json 的 accuracy；论坛补缺的技能只照录实测文本里写明的命中说明 */
 function finalAccuracy(skill, miniStyle) {
-  const { textAccuracy, hitAccuracy } = partsOf(skill);
-  return miniStyle ? textAccuracy || hitAccuracy : textAccuracy;
+  const parts = partsOf(skill);
+  if (parts.tested) return miniStyle ? parts.accuracy : accuracyText(skill, { hitFallback: false });
+  return miniStyle ? parts.textAccuracy || parts.hitAccuracy : parts.textAccuracy;
 }
 
 function skillHeader(skill) {
@@ -140,13 +127,17 @@ function skillHeader(skill) {
   return [skill.name, `${skill.race}${skill.type}`, power, `PP${skill.pp}`, `先手值${skill.speed}`].filter(Boolean).join(' ');
 }
 
-/** 小程序技能的完整段落。miniStyle（纯小程序宠物）：标题行 + 效果 + 命中；否则（论坛补缺）：标题行 + 命中 + 效果 */
+/**
+ * 小程序技能的完整段落：标题行 + 命中 + 效果。
+ * 命中紧跟标题行：解析器把正文里第一个「必中 / 非必中…」开头的段落当作命中结论，
+ * 判定条排在最前面，后面以「必中，…」开头的子效果段落才会留在正文里。
+ */
 function skillBlocks(skill, miniStyle) {
   const header = skillHeader(skill);
   if (!SKILL_HEADER_RE.test(header)) throw new Error(`技能标题行不符合解析器规则：${header}`);
   const { paragraphs } = partsOf(skill);
   const accuracy = finalAccuracy(skill, miniStyle);
-  return miniStyle ? [header, ...paragraphs, accuracy].filter(Boolean) : [header, accuracy, ...paragraphs].filter(Boolean);
+  return [header, accuracy, ...paragraphs].filter(Boolean);
 }
 
 // 宠物正文 = 宠物名 + 被动特性 + 各技能段落
@@ -202,6 +193,16 @@ const result = { merged: {}, extra: {}, mini: {} };
 const problems = [];
 let filledSkills = 0;
 let fallbackSkills = 0;
+let accuracySegments = 0;
+
+// skills.json 的 accuracy 必须是按当前规则算出来的，否则先重跑 import-roco-skill-effects.js
+if (SOURCE === 'tested') {
+  for (const skill of kbSkills.skills) {
+    if ((skill.accuracy ?? null) !== (skillAccuracy(skill) || null)) {
+      problems.push(`skills.json 的命中判定条过期：${skill.name}「${skill.accuracy ?? ''}」≠「${skillAccuracy(skill)}」`);
+    }
+  }
+}
 
 for (const [file, data] of Object.entries(existing)) {
   for (const petId of Object.keys(data).map(Number)) {
@@ -244,6 +245,7 @@ function verifyParsed(file, petId, text) {
       if (!tested) fallbackSkills++;
       if (got.name !== skill.name) problems.push(`${file} #${petId}: 第 ${index + 1} 个技能是 ${got.name}，应为 ${skill.name}`);
       const accuracy = finalAccuracy(skill, true);
+      if (accuracy) accuracySegments++;
       if ((got.accuracy || '') !== accuracy) problems.push(`${file} #${petId} ${skill.name}: 命中说明不符「${got.accuracy}」≠「${accuracy}」`);
       if (JSON.stringify(got.blocks) !== JSON.stringify(paragraphs)) {
         problems.push(`${file} #${petId} ${skill.name}: 效果段落不符\n    解析得到：${JSON.stringify(got.blocks).slice(0, 160)}\n    生成的是：${JSON.stringify(paragraphs).slice(0, 160)}`);
@@ -282,8 +284,9 @@ for (const [file, data] of Object.entries(result)) {
 
 console.log(`口径：${SOURCE === 'tested' ? '实测效果' : '官方描述'}｜merged ${Object.keys(result.merged).length} 只，extra ${Object.keys(result.extra).length} 只，mini ${Object.keys(result.mini).length} 只`);
 console.log(`论坛解析补缺技能 ${filledSkills} 个；回退为官方描述的技能段落 ${fallbackSkills} 个（仅统计纯小程序宠物）`);
+if (SOURCE === 'tested') console.log(`带命中判定条的技能段落 ${accuracySegments} 个（仅统计纯小程序宠物）`);
 
-if (CHECK && SOURCE === 'official') {
+if (CHECK && SOURCE === 'tested') {
   let same = 0;
   const diffs = [];
   for (const [file, data] of Object.entries(result)) {
@@ -299,6 +302,7 @@ if (CHECK && SOURCE === 'official') {
     while (index < a.length && a[index] === result[diff.file][diff.petId][index]) index++;
     console.log(`  不一致 ${diff.file} #${diff.petId} ${diff.name}：第 ${index} 字起不同\n    现有：${JSON.stringify(a.slice(Math.max(0, index - 30), index + 60))}\n    重算：${JSON.stringify(result[diff.file][diff.petId].slice(Math.max(0, index - 30), index + 60))}`);
   }
+  if (diffs.length) problems.push(`有 ${diffs.length} 只宠物的正文与现有文件不一致（--write 后再 --check 应为 0）`);
 }
 
 console.log(`问题：${problems.length}`);
@@ -314,6 +318,7 @@ const FILE_SPECS = {
     notes: [
       '数据来源：洛克王国官方论坛解析 + Roco攻略小程序技能库',
       '小程序部分的技能效果取玩家实测效果；没有实测的技能回退为官方描述并在段末标注。',
+      '命中判定条只照录实测效果里写明的命中说明，没写说明时用小程序的命中标记，两处都没写则不标。',
     ],
   },
   extra: {
@@ -322,6 +327,7 @@ const FILE_SPECS = {
     title: '其余宠物技能解析（自动生成，请勿手动编辑）',
     notes: [
       '数据来源：Roco攻略小程序技能库；技能效果取玩家实测效果，没有实测的技能回退为官方描述并在段末标注。',
+      '命中判定条只照录实测效果里写明的命中说明，没写说明时用小程序的命中标记，两处都没写则不标。',
       '这些宠物默认在“隐藏宠物”折叠区中显示。',
     ],
   },
@@ -331,6 +337,7 @@ const FILE_SPECS = {
     title: '技能解析补充数据（自动生成，请勿手动编辑）',
     notes: [
       '数据来源：Roco攻略小程序技能库；技能效果取玩家实测效果，没有实测的技能回退为官方描述并在段末标注。',
+      '命中判定条只照录实测效果里写明的命中说明，没写说明时用小程序的命中标记，两处都没写则不标。',
       '用途：补全官方论坛暂无技能解析的宠物；格式与 rocoForumData.ts 中的论坛解析正文一致，可被 parsePetAnalysis 解析。',
     ],
   },

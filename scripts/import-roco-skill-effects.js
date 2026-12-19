@@ -7,6 +7,8 @@
  * 输出：.xunlian/knowledge-base/skills.json，在原有字段上追加：
  *   effect          实测效果（纯文本，段落之间以空行分隔；段首的「★」统一写作「◆」；null 表示暂无实测）
  *   hit             命中（"必中" / "非必中" / null）
+ *   accuracy        命中判定条（站内技能卡片最上方那一行）：照录实测效果里写明的命中说明，
+ *                   没写说明时用 hit；两处都没写为 null。只照录不推断，规则见 lib/roco-skill-accuracy.js
  *   effectAuthors   实测者
  *   effectReference 实测出处链接
  *   effectTestedAt  实测时间（ISO 日期）
@@ -17,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { skillAccuracy } = require('./lib/roco-skill-accuracy');
 
 const ROOT = path.join(__dirname, '..');
 const KB_DIR = path.join(ROOT, '.xunlian', 'knowledge-base');
@@ -93,6 +96,7 @@ function main() {
     const testedAt = raw.test_time ? new Date(raw.test_time) : null;
     skill.effect = paragraphs.length ? paragraphs.join('\n\n') : null;
     skill.hit = raw.hit || null;
+    skill.accuracy = skillAccuracy(skill) || null;
     skill.effectAuthors = Array.isArray(raw.author) ? raw.author : [];
     skill.effectReference = raw.source || null;
     skill.effectTestedAt = testedAt && !Number.isNaN(testedAt.getTime()) ? testedAt.toISOString().slice(0, 10) : null;
@@ -103,7 +107,8 @@ function main() {
   kbDoc.meta.note =
     'type 为 物理/魔法/变化；power 为 null 表示变化技能；debuff/weather/environment 为技能可施加的异常/可召唤天气/环境。'
     + 'introduction 为官方描述；effect 为玩家实测效果（纯文本，段落以空行分隔；null 表示暂无实测，此时回退官方描述）；'
-    + 'hit 为命中（必中/非必中/null）；effectAuthors/effectReference/effectTestedAt 为实测者、出处与日期；simpleDesc 为小程序的一句话简述。';
+    + 'hit 为命中（必中/非必中/null）；accuracy 为命中判定条（照录实测效果里写明的命中说明，没有说明时用 hit，都没有为 null）；'
+    + 'effectAuthors/effectReference/effectTestedAt 为实测者、出处与日期；simpleDesc 为小程序的一句话简述。';
   kbDoc.meta.effect_count = tested;
   kbDoc.meta.effect_imported = new Date().toISOString().slice(0, 10);
 
